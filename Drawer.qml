@@ -33,6 +33,13 @@ Panel {
   property string revealedId: ""
   property bool revealedWasOpen: false
   property int cursor: -1
+  // Fail-safe. The drawer leans on bar internals Omarchy never promised to
+  // plugins; if they change, hide nothing and say so instead of stranding
+  // widgets out of reach.
+  readonly property var requiredSlotProps: ["activeItem", "region", "moduleName", "registryMetadata", "firstParty", "registered"]
+  property bool healthy: true
+  property var missing: []
+  property int slotCount: 0
 
   readonly property var defaultIcons: ({
     "labrat.opacity": "◐",
@@ -72,6 +79,14 @@ Panel {
     while (top && top.parent) top = top.parent
     var found = []
     collectSlots(top, found, 0)
+    slotCount = found.length
+    if (!checkHealth(found)) {
+      for (var k = 0; k < found.length; k++) if (!found[k].visible) found[k].visible = true
+      slotMap = ({})
+      slotOrder = []
+      sections = []
+      return
+    }
     restoreStrays(found)
 
     var map = {}
@@ -88,6 +103,37 @@ Panel {
     slotMap = map
     slotOrder = order
     buildSections()
+  }
+
+  // Healthy means this bar surface still exposes slots the way the drawer
+  // expects: our own slot is findable and every slot carries the properties
+  // used below.
+  function checkHealth(found) {
+    var gone = []
+    var self = false
+    for (var i = 0; i < found.length; i++) {
+      if (found[i].moduleName === root.moduleName) self = true
+      for (var j = 0; j < requiredSlotProps.length; j++) {
+        var name = requiredSlotProps[j]
+        if (!(name in found[i]) && gone.indexOf(name) === -1) gone.push(name)
+      }
+    }
+    if (!self && gone.length === 0) gone.push("ModuleSlot")
+    if (JSON.stringify(gone) !== JSON.stringify(missing)) missing = gone
+    healthy = gone.length === 0
+    return healthy
+  }
+
+  function healthReport() {
+    var hidden = 0
+    for (var id in slotMap) if (slotMap[id] && !slotMap[id].visible) hidden++
+    return JSON.stringify({
+      ok: healthy,
+      missing: missing,
+      slots: slotCount,
+      inDrawer: slotOrder.length,
+      hidden: hidden
+    })
   }
 
   function belongs(slot) {
@@ -188,6 +234,7 @@ Panel {
   IpcHandler {
     target: "labrat-drawer"
     function launch(id: string): void { root.launch(id) }
+    function health(): string { root.sync(); return root.healthReport() }
   }
 
   onItemsChanged: Qt.callLater(sync)
@@ -231,11 +278,12 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: "\u{f0570}"
-    active: root.opened
+    text: root.healthy ? "\u{f0570}" : "\u{f0026}"
+    active: root.opened || !root.healthy
     slotSize: Style.bar.statusSlot
     fontSize: Style.font.caption
-    tooltipText: root.opened ? "" : "Plugins"
+    tooltipText: !root.healthy ? "Drawer needs an update: Omarchy changed " + root.missing.join(", ")
+      : (root.opened ? "" : "Plugins")
     onPressed: root.toggle()
   }
 
@@ -299,6 +347,17 @@ Panel {
               font.pixelSize: Style.font.caption
               anchors.verticalCenter: parent.verticalCenter
             }
+          }
+
+          Text {
+            visible: !root.healthy
+            width: column.width
+            wrapMode: Text.WordWrap
+            text: "The drawer is switched off because Omarchy changed the bar internals it relies on ("
+              + root.missing.join(", ") + "). Your plugins are back on the bar. Update the drawer to fix it."
+            color: Color.urgent
+            font.family: Style.font.family
+            font.pixelSize: Style.font.body
           }
 
           Repeater {

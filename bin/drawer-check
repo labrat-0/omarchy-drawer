@@ -1,0 +1,82 @@
+#!/bin/bash
+# Checks that Omarchy still exposes the bar internals labrat.drawer relies on.
+#
+#   drawer-check --static    read Omarchy's shell source (safe mid-update)
+#   drawer-check --runtime   ask the running drawer (needs the new shell up)
+#   drawer-check             both
+#
+# Problems go to a desktop notification and stdout; exit 1 if any were found.
+
+OMARCHY=${OMARCHY_PATH:-/usr/share/omarchy}
+BAR="$OMARCHY/shell/plugins/bar/Bar.qml"
+SHELL_QML="$OMARCHY/shell/shell.qml"
+UI_DIR="$OMARCHY/shell/Ui"
+problems=()
+
+static_check() {
+  if [[ ! -f $BAR ]]; then
+    problems+=("bar source moved (no $BAR)")
+    return
+  fi
+
+  # The ModuleSlot component and the properties the drawer reads off each slot.
+  local slot
+  slot=$(awk '/component ModuleSlot:/{on=1} on&&/^  component /&&!/ModuleSlot/{exit} on' "$BAR")
+  if [[ -z $slot ]]; then
+    problems+=("ModuleSlot component is gone from Bar.qml")
+  else
+    for prop in activeItem region moduleName registryMetadata firstParty registered; do
+      grep -qE "property +[A-Za-z]+ +$prop\b" <<<"$slot" || problems+=("slot property '$prop' missing")
+    done
+    # Hiding relies on the slot collapsing when invisible inside a Row/Column.
+    grep -q "ModuleSlot {" "$BAR" || problems+=("module rows no longer use ModuleSlot")
+  fi
+
+  # Menu tile names and sections come from the registry metadata.
+  for field in displayName description category; do
+    grep -q "$field:" "$SHELL_QML" 2>/dev/null || problems+=("widget metadata field '$field' missing")
+  done
+
+  # UI components the drawer is built from.
+  for comp in Panel KeyboardPanel PanelKeyCatcher BarIconButton PanelSectionHeader; do
+    [[ -f $UI_DIR/$comp.qml ]] || problems+=("UI component '$comp' missing")
+  done
+}
+
+runtime_check() {
+  local reply="" i
+  # After boot the shell can take a while to come up.
+  for i in $(seq 1 30); do
+    if omarchy-shell shell listPlugins >/dev/null 2>&1; then
+      reply=$(omarchy-shell labrat-drawer health 2>/dev/null)
+      [[ -n $reply ]] && break
+    fi
+    sleep 2
+  done
+
+  if [[ -z $reply ]]; then
+    problems+=("drawer did not answer (not loaded, or the shell is down)")
+  elif ! grep -q '"ok":true' <<<"$reply"; then
+    problems+=("drawer is in fail-safe mode: $reply")
+  fi
+}
+
+case ${1:-} in
+  --static) static_check ;;
+  --runtime) runtime_check ;;
+  *) static_check; runtime_check ;;
+esac
+
+if (( ${#problems[@]} )); then
+  msg=$(printf '• %s\n' "${problems[@]}")
+  echo "Plugin drawer needs an update:"
+  echo "$msg"
+  command -v notify-send >/dev/null &&
+    notify-send -u critical -a "Plugin drawer" "Plugin drawer needs an update" \
+      "Omarchy changed something the drawer relies on:
+$msg
+Plugins stay on the bar until it's fixed. Repo: ~/repos/omarchy-drawer"
+  exit 1
+fi
+
+echo "Plugin drawer: all checks passed"
