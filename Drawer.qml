@@ -1,0 +1,397 @@
+import QtQuick
+import QtQuick.Controls
+import Quickshell.Io
+import qs.Commons
+import qs.Ui
+
+// One bar icon that opens a menu of the widgets listed in `items`. The listed
+// widgets stay mounted in the bar (hidden) so they keep running; picking one
+// reveals its slot next to this icon and opens that widget's own panel, which
+// anchors to the real slot. The slot hides again once the panel closes.
+//
+// The bar hands third-party widgets a sandboxed API with no view of other
+// slots, so slots are found through the item tree: every ModuleSlot has
+// `moduleName`, `region`, `activeItem` and `registryMetadata`.
+Panel {
+  id: root
+  moduleName: "labrat.drawer"
+  ipcTarget: "labrat.drawer"
+
+  readonly property var items: listSetting("items")
+  // With `auto` on (the default), every non-Omarchy widget joins the drawer
+  // too, so a newly installed plugin lands in the menu. `exclude` keeps ids
+  // on the bar.
+  readonly property bool auto: setting("auto", true) !== false
+  readonly property var exclude: listSetting("exclude").map(String)
+  // Optional [{ "title": "...", "items": [ids] }]; otherwise sections come
+  // from each widget's manifest category.
+  readonly property var groups: listSetting("groups")
+
+  property var slotMap: ({})
+  property var slotOrder: []
+  property var sections: []
+  property string revealedId: ""
+  property bool revealedWasOpen: false
+  property int cursor: -1
+
+  readonly property var defaultIcons: ({
+    "labrat.opacity": "◐",
+    "io.github.labrat-0.omaglass": "\u{f0379}",
+    "io.github.pjgeutjens.clockwork": "◷",
+    "labrat.media": "\u{f075a}",
+    "com.leafbox.f1": "\u{f11e}",
+    "io.github.labrat-0.omasift": "\u{f03d6}",
+    "labrat.docker": "\u{f21f}",
+    "omarchy.weather": "\u{f0595}"
+  })
+
+  implicitWidth: button.implicitWidth
+  implicitHeight: button.implicitHeight
+
+  // shell.json arrays arrive as list-like objects, not JS Arrays.
+  function listSetting(name) {
+    var list = setting(name, [])
+    var out = []
+    for (var i = 0; list && i < list.length; i++) out.push(list[i])
+    return out
+  }
+
+  function isSlot(item) {
+    return item && "activeItem" in item && "region" in item && typeof item.moduleName === "string"
+  }
+
+  function collectSlots(item, out, depth) {
+    if (!item || depth > 40) return
+    if (isSlot(item)) { out.push(item); return }
+    var kids = item.children || []
+    for (var i = 0; i < kids.length; i++) collectSlots(kids[i], out, depth + 1)
+  }
+
+  function sync() {
+    var top = root
+    while (top && top.parent) top = top.parent
+    var found = []
+    collectSlots(top, found, 0)
+    restoreStrays(found)
+
+    var map = {}
+    var order = []
+    for (var i = 0; i < found.length; i++) {
+      var slot = found[i]
+      var id = slot.moduleName
+      if (!belongs(slot)) continue
+      map[id] = slot
+      order.push(id)
+      var show = id === revealedId
+      if (slot.visible !== show) slot.visible = show
+    }
+    slotMap = map
+    slotOrder = order
+    buildSections()
+  }
+
+  function belongs(slot) {
+    var id = String(slot.moduleName)
+    if (id === root.moduleName || exclude.indexOf(id) !== -1) return false
+    if (items.indexOf(id) !== -1) return true
+    // Custom command/qml modules have no registry entry; leave them alone.
+    return auto && slot.registered === true && slot.firstParty !== true
+  }
+
+  function metaFor(id) {
+    var slot = slotMap[id]
+    var meta = slot && slot.registryMetadata ? slot.registryMetadata : {}
+    var icons = setting("icons", {}) || {}
+    return {
+      id: id,
+      name: meta.displayName || id,
+      description: meta.description || "",
+      category: meta.category || "Plugins",
+      icon: icons[id] || defaultIcons[id] || "\u{f0431}",
+      present: !!slot
+    }
+  }
+
+  function buildSections() {
+    var out = []
+    var seen = {}
+    var i, j, entry
+    if (groups.length > 0) {
+      for (i = 0; i < groups.length; i++) {
+        var ids = groups[i].items || []
+        var rows = []
+        for (j = 0; j < ids.length; j++) {
+          entry = metaFor(String(ids[j]))
+          if (!entry.present) continue
+          rows.push(entry)
+          seen[entry.id] = true
+        }
+        if (rows.length) out.push({ title: String(groups[i].title || ""), rows: rows })
+      }
+    }
+    var byCat = {}
+    var order = []
+    for (i = 0; i < slotOrder.length; i++) {
+      var id = slotOrder[i]
+      if (seen[id]) continue
+      entry = metaFor(id)
+      if (!entry.present) continue
+      if (!byCat[entry.category]) { byCat[entry.category] = []; order.push(entry.category) }
+      byCat[entry.category].push(entry)
+    }
+    order.sort()
+    for (i = 0; i < order.length; i++) out.push({ title: order[i], rows: byCat[order[i]] })
+
+    var flat = 0
+    for (i = 0; i < out.length; i++) {
+      for (j = 0; j < out[i].rows.length; j++) out[i].rows[j].index = flat++
+    }
+    if (JSON.stringify(out) !== JSON.stringify(sections)) sections = out
+  }
+
+  function flatRows() {
+    var out = []
+    for (var i = 0; i < sections.length; i++) out = out.concat(sections[i].rows)
+    return out
+  }
+
+  function widgetOpen(item) {
+    return !!item && (item.opened === true || item.popupOpen === true)
+  }
+
+  function launch(id) {
+    var slot = slotMap[id]
+    if (!slot || !slot.activeItem) return
+    var item = slot.activeItem
+    close()
+
+    // OmaSift opens a fullscreen browser, not an anchored panel.
+    if (typeof item.openBrowser === "function") { item.openBrowser(); return }
+
+    revealedId = id
+    revealedWasOpen = false
+    sync()
+    Qt.callLater(function() {
+      if (typeof item.open === "function") item.open()
+      else if ("popupOpen" in item) item.popupOpen = true
+    })
+  }
+
+  function moveCursor(dx, dy) {
+    var count = flatRows().length
+    if (count === 0) return
+    var step = dy !== 0 ? dy * 2 : dx
+    cursor = cursor < 0 ? 0 : Math.max(0, Math.min(count - 1, cursor + step))
+  }
+
+  // `omarchy-shell labrat-drawer launch <id>` opens one widget's panel directly.
+  IpcHandler {
+    target: "labrat-drawer"
+    function launch(id: string): void { root.launch(id) }
+  }
+
+  onItemsChanged: Qt.callLater(sync)
+  onGroupsChanged: Qt.callLater(sync)
+  onAutoChanged: Qt.callLater(sync)
+  onExcludeChanged: Qt.callLater(sync)
+  onOpenedChanged: if (opened) { cursor = -1; sync() }
+  Component.onCompleted: Qt.callLater(sync)
+  Component.onDestruction: {
+    for (var id in slotMap) if (slotMap[id]) slotMap[id].visible = true
+  }
+
+  // A widget that leaves the drawer (excluded, or auto turned off) must not
+  // stay hidden, so restore anything visible=false that no longer belongs.
+  function restoreStrays(found) {
+    for (var i = 0; i < found.length; i++) {
+      var slot = found[i]
+      if (!slot.visible && !belongs(slot) && slot.moduleName !== root.moduleName) slot.visible = true
+    }
+  }
+
+  // Slots are rebuilt whenever the layout changes or a plugin reloads, and a
+  // new slot starts visible. The same tick hides a revealed widget again once
+  // its panel has opened and closed.
+  Timer {
+    interval: 400
+    running: true
+    repeat: true
+    onTriggered: {
+      if (root.revealedId) {
+        var slot = root.slotMap[root.revealedId]
+        var isOpen = slot && root.widgetOpen(slot.activeItem)
+        if (isOpen) root.revealedWasOpen = true
+        else if (root.revealedWasOpen || !slot) root.revealedId = ""
+      }
+      root.sync()
+    }
+  }
+
+  BarIconButton {
+    id: button
+    anchors.fill: parent
+    bar: root.bar
+    text: "\u{f0570}"
+    active: root.opened
+    slotSize: Style.bar.statusSlot
+    fontSize: Style.font.caption
+    tooltipText: root.opened ? "" : "Plugins"
+    onPressed: root.toggle()
+  }
+
+  KeyboardPanel {
+    id: panel
+    anchorItem: button
+    owner: root
+    bar: root.bar
+    open: root.opened
+    focusTarget: keyCatcher
+    contentWidth: panel.fittedContentWidth(Style.space(420))
+    contentHeight: panel.fittedContentHeight(column.implicitHeight, Style.space(560))
+
+    PanelKeyCatcher {
+      id: keyCatcher
+      anchors.fill: parent
+      onMoveRequested: function(dx, dy) { root.moveCursor(dx, dy) }
+      onActivateRequested: {
+        var rows = root.flatRows()
+        if (root.cursor >= 0 && root.cursor < rows.length) root.launch(rows[root.cursor].id)
+      }
+      onCloseRequested: root.close()
+      onTabRequested: function(direction) { root.switchPanel(direction) }
+
+      Flickable {
+        id: flick
+        anchors.fill: parent
+        contentWidth: width
+        contentHeight: column.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        interactive: contentHeight > height
+        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+        Column {
+          id: column
+          width: flick.width
+          spacing: Style.space(14)
+
+          Row {
+            spacing: Style.space(10)
+            Text {
+              text: "\u{f0570}"
+              color: Color.accent
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body * 1.4
+              anchors.verticalCenter: parent.verticalCenter
+            }
+            Text {
+              text: "Plugins"
+              color: Color.popups.text
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body * 1.2
+              font.bold: true
+              anchors.verticalCenter: parent.verticalCenter
+            }
+            Text {
+              text: root.flatRows().length + " in drawer"
+              color: Color.muted
+              font.family: Style.font.family
+              font.pixelSize: Style.font.caption
+              anchors.verticalCenter: parent.verticalCenter
+            }
+          }
+
+          Repeater {
+            model: root.sections
+
+            Column {
+              id: section
+              required property var modelData
+              width: column.width
+              spacing: Style.space(6)
+
+              PanelSectionHeader {
+                text: section.modelData.title.toUpperCase()
+                foreground: Color.popups.text
+              }
+
+              Grid {
+                id: grid
+                columns: 2
+                spacing: Style.space(6)
+                width: parent.width
+                readonly property real tileWidth: (width - spacing) / 2
+
+                Repeater {
+                  model: section.modelData.rows
+
+                  Rectangle {
+                    id: tile
+                    required property var modelData
+                    readonly property bool selected: root.cursor === modelData.index
+                    readonly property bool hot: selected || tileMouse.containsMouse
+
+                    width: grid.tileWidth
+                    height: Style.space(52)
+                    radius: Style.cornerRadius
+                    color: hot ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
+                    border.width: 1
+                    border.color: hot ? Color.accent : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.12)
+
+                    Text {
+                      id: glyph
+                      anchors.left: parent.left
+                      anchors.leftMargin: Style.space(12)
+                      anchors.verticalCenter: parent.verticalCenter
+                      width: Style.space(22)
+                      horizontalAlignment: Text.AlignHCenter
+                      text: tile.modelData.icon
+                      color: tile.hot ? Color.accent : Color.popups.text
+                      font.family: Style.font.family
+                      font.pixelSize: Style.font.body * 1.3
+                    }
+
+                    Column {
+                      anchors.left: glyph.right
+                      anchors.leftMargin: Style.space(10)
+                      anchors.right: parent.right
+                      anchors.rightMargin: Style.space(8)
+                      anchors.verticalCenter: parent.verticalCenter
+                      spacing: Style.space(1)
+
+                      Text {
+                        width: parent.width
+                        text: tile.modelData.name
+                        elide: Text.ElideRight
+                        color: Color.popups.text
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+                        font.bold: true
+                      }
+                      Text {
+                        width: parent.width
+                        text: tile.modelData.description
+                        elide: Text.ElideRight
+                        color: Color.muted
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.caption
+                      }
+                    }
+
+                    MouseArea {
+                      id: tileMouse
+                      anchors.fill: parent
+                      hoverEnabled: true
+                      cursorShape: Qt.PointingHandCursor
+                      onClicked: root.launch(tile.modelData.id)
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

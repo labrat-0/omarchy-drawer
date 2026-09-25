@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "labrat.drawer",
+  "name": "Plugin drawer",
+  "version": "1.0.0",
+  "author": "labrat",
+  "license": "MIT",
+  "description": "One bar icon that hides a set of bar widgets and slides them out on click.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Drawer.qml"
+  },
+  "barWidget": {
+    "displayName": "Plugin drawer",
+    "description": "Collapses the listed widgets behind one icon.",
+    "category": "System",
+    "allowMultiple": true,
+    "defaultSection": "right",
+    "defaults": {
+      "items": []
+    }
+  }
+}
