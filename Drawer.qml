@@ -48,6 +48,7 @@ Panel {
     "labrat.media": "\u{f075a}",
     "com.leafbox.f1": "\u{f11e}",
     "io.github.labrat-0.omasift": "\u{f03d6}",
+    "io.github.labrat-0.omaroku": "\u{f0118}",
     "labrat.docker": "\u{f21f}",
     "omarchy.weather": "\u{f0595}"
   })
