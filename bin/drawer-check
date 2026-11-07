@@ -25,11 +25,22 @@ static_check() {
   if [[ -z $slot ]]; then
     problems+=("ModuleSlot component is gone from Bar.qml")
   else
-    for prop in activeItem region moduleName registryMetadata firstParty registered; do
+    for prop in activeItem region moduleName host; do
       grep -qE "property +[A-Za-z]+ +$prop\b" <<<"$slot" || problems+=("slot property '$prop' missing")
     done
     # Hiding relies on the slot collapsing when invisible inside a Row/Column.
     grep -q "ModuleSlot {" "$BAR" || problems+=("module rows no longer use ModuleSlot")
+  fi
+
+  # The registry facts live on the WidgetHost a slot borrows from its pool.
+  local host
+  host=$(awk '/component WidgetHost:/{on=1} on&&/^  component /&&!/WidgetHost/{exit} on' "$BAR")
+  if [[ -z $host ]]; then
+    problems+=("WidgetHost component is gone from Bar.qml")
+  else
+    for prop in registryMetadata firstParty registered; do
+      grep -qE "property +[A-Za-z]+ +$prop\b" <<<"$host" || problems+=("host property '$prop' missing")
+    done
   fi
 
   # Menu tile names and sections come from the registry metadata.

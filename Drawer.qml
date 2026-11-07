@@ -11,7 +11,9 @@ import qs.Ui
 //
 // The bar hands third-party widgets a sandboxed API with no view of other
 // slots, so slots are found through the item tree: every ModuleSlot has
-// `moduleName`, `region`, `activeItem` and `registryMetadata`.
+// `moduleName`, `region` and `activeItem`, and a `host` (the WidgetHost it
+// borrows from its surface's pool) with `registryMetadata`, `firstParty` and
+// `registered`. A slot's host is null while its widget is between slots.
 Panel {
   id: root
   moduleName: "labrat.drawer"
@@ -36,7 +38,8 @@ Panel {
   // Fail-safe. The drawer leans on bar internals Omarchy never promised to
   // plugins; if they change, hide nothing and say so instead of stranding
   // widgets out of reach.
-  readonly property var requiredSlotProps: ["activeItem", "region", "moduleName", "registryMetadata", "firstParty", "registered"]
+  readonly property var requiredSlotProps: ["activeItem", "region", "moduleName", "host"]
+  readonly property var requiredHostProps: ["registryMetadata", "firstParty", "registered"]
   property bool healthy: true
   property var missing: []
   property int slotCount: 0
@@ -114,15 +117,19 @@ Panel {
     var self = false
     for (var i = 0; i < found.length; i++) {
       if (found[i].moduleName === root.moduleName) self = true
-      for (var j = 0; j < requiredSlotProps.length; j++) {
-        var name = requiredSlotProps[j]
-        if (!(name in found[i]) && gone.indexOf(name) === -1) gone.push(name)
-      }
+      noteMissing(found[i], requiredSlotProps, gone)
+      if (found[i].host) noteMissing(found[i].host, requiredHostProps, gone)
     }
     if (!self && gone.length === 0) gone.push("ModuleSlot")
     if (JSON.stringify(gone) !== JSON.stringify(missing)) missing = gone
     healthy = gone.length === 0
     return healthy
+  }
+
+  function noteMissing(target, names, gone) {
+    for (var i = 0; i < names.length; i++) {
+      if (!(names[i] in target) && gone.indexOf(names[i]) === -1) gone.push(names[i])
+    }
   }
 
   function healthReport() {
@@ -142,12 +149,12 @@ Panel {
     if (id === root.moduleName || exclude.indexOf(id) !== -1) return false
     if (items.indexOf(id) !== -1) return true
     // Custom command/qml modules have no registry entry; leave them alone.
-    return auto && slot.registered === true && slot.firstParty !== true
+    return auto && !!slot.host && slot.host.registered === true && slot.host.firstParty !== true
   }
 
   function metaFor(id) {
     var slot = slotMap[id]
-    var meta = slot && slot.registryMetadata ? slot.registryMetadata : {}
+    var meta = slot && slot.host && slot.host.registryMetadata ? slot.host.registryMetadata : {}
     var icons = setting("icons", {}) || {}
     return {
       id: id,
@@ -295,7 +302,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: keyCatcher
-    contentWidth: panel.fittedContentWidth(Style.space(420))
+    contentWidth: panel.fittedContentWidth(Style.space(380))
     contentHeight: panel.fittedContentHeight(column.implicitHeight, Style.space(560))
 
     PanelKeyCatcher {
@@ -322,7 +329,7 @@ Panel {
         Column {
           id: column
           width: flick.width
-          spacing: Style.space(14)
+          spacing: Style.space(8)
 
           Row {
             spacing: Style.space(10)
@@ -368,7 +375,7 @@ Panel {
               id: section
               required property var modelData
               width: column.width
-              spacing: Style.space(6)
+              spacing: Style.space(4)
 
               PanelSectionHeader {
                 text: section.modelData.title.toUpperCase()
@@ -378,7 +385,7 @@ Panel {
               Grid {
                 id: grid
                 columns: 2
-                spacing: Style.space(6)
+                spacing: Style.space(4)
                 width: parent.width
                 readonly property real tileWidth: (width - spacing) / 2
 
@@ -392,7 +399,7 @@ Panel {
                     readonly property bool hot: selected || tileMouse.containsMouse
 
                     width: grid.tileWidth
-                    height: Style.space(52)
+                    height: Style.space(34)
                     radius: Style.cornerRadius
                     color: hot ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
                     border.width: 1
@@ -401,19 +408,19 @@ Panel {
                     Text {
                       id: glyph
                       anchors.left: parent.left
-                      anchors.leftMargin: Style.space(12)
+                      anchors.leftMargin: Style.space(8)
                       anchors.verticalCenter: parent.verticalCenter
                       width: Style.space(22)
                       horizontalAlignment: Text.AlignHCenter
                       text: tile.modelData.icon
                       color: tile.hot ? Color.accent : Color.popups.text
                       font.family: Style.font.family
-                      font.pixelSize: Style.font.body * 1.3
+                      font.pixelSize: Style.font.body * 1.1
                     }
 
                     Column {
                       anchors.left: glyph.right
-                      anchors.leftMargin: Style.space(10)
+                      anchors.leftMargin: Style.space(6)
                       anchors.right: parent.right
                       anchors.rightMargin: Style.space(8)
                       anchors.verticalCenter: parent.verticalCenter
@@ -427,14 +434,6 @@ Panel {
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body
                         font.bold: true
-                      }
-                      Text {
-                        width: parent.width
-                        text: tile.modelData.description
-                        elide: Text.ElideRight
-                        color: Color.muted
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.caption
                       }
                     }
 
