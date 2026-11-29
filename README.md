@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://ratlabs.tech"><img src="https://raw.githubusercontent.com/labrat-0/omarchy-drawer/main/.github/ratlabs-banner.svg?v=202611290837" alt="RatLabs · Plugin Drawer" width="100%"></a>
+<a href="https://ratlabs.tech"><img src="https://raw.githubusercontent.com/labrat-0/omarchy-drawer/main/.github/ratlabs-banner.svg?v=202611290858" alt="RatLabs · Plugin Drawer" width="100%"></a>
 
 ![qml](https://img.shields.io/badge/qml-quickshell-24283b?style=for-the-badge&labelColor=1a1b26&color=24283b&logo=qt&logoColor=7aa2f7)
 ![omarchy](https://img.shields.io/badge/omarchy-bar_plugin-24283b?style=for-the-badge&labelColor=1a1b26&color=24283b)
@@ -61,7 +61,7 @@ Edits through the symlink don't hot-reload; run `omarchy restart shell`.
 
 <div align="center">
 
-<a href="https://github.com/labrat-0"><img src="https://raw.githubusercontent.com/labrat-0/omarchy-drawer/main/.github/ratlabs-footer.svg?v=202611290837" alt="Very little is needed to make a happy life. Marcus Aurelius" width="100%"></a>
+<a href="https://github.com/labrat-0"><img src="https://raw.githubusercontent.com/labrat-0/omarchy-drawer/main/.github/ratlabs-footer.svg?v=202611290858" alt="Very little is needed to make a happy life. Marcus Aurelius" width="100%"></a>
 
 <sub>Built by <a href="https://github.com/labrat-0">Mick Donahue</a> at <a href="https://ratlabs.tech">RatLabs</a> · <a href="https://mickdonahue.io">write-ups</a></sub>
 
