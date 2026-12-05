@@ -441,40 +441,12 @@ Panel {
                       id: face
                       anchors.fill: parent
                       radius: Style.cornerRadius
-                      color: Qt.rgba(Color.background.r, Color.background.g, Color.background.b, tile.hot ? 0.18 : 0.30)
+                      color: Qt.rgba(Color.background.r, Color.background.g, Color.background.b, tile.hot ? 0.10 : 0.16)
                       border.width: 1
                       border.color: tile.hot ? Color.accent
                         : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.10)
                       clip: true
 
-                      // Square dots on a grid, Flowtunes-style; they light
-                      // up in the accent under the pointer or cursor.
-                      Canvas {
-                        id: dots
-                        anchors.fill: parent
-                        opacity: tile.hot ? 0.55 : 0.12
-                        Behavior on opacity { NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic } }
-                        property color dotColor: Color.accent
-                        onDotColorChanged: requestPaint()
-                        onWidthChanged: requestPaint()
-                        onHeightChanged: requestPaint()
-                        onPaint: {
-                          var ctx = getContext("2d")
-                          ctx.reset()
-                          ctx.fillStyle = dotColor
-                          var step = 5, size = 2
-                          var cx = width / 2, cy = height / 2
-                          var maxD = Math.sqrt(cx * cx + cy * cy)
-                          for (var y = 3; y < height - 2; y += step) {
-                            for (var x = 3; x < width - 2; x += step) {
-                              // Denser towards the middle, fading to the edges.
-                              var d = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / maxD
-                              ctx.globalAlpha = Math.max(0, 1 - d * 1.15)
-                              ctx.fillRect(x, y, size, size)
-                            }
-                          }
-                        }
-                      }
                     }
 
                     Text {
