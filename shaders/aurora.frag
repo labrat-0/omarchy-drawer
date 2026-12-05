@@ -21,6 +21,7 @@ layout(std140, binding = 0) uniform buf {
   float mouseK;     // 0..1, how present the pointer is (eases in on move, out after)
   float sway;       // 0..1, how far the waves move the dots (0 = a straight grid)
   float waves;      // 0..1, how much the waves and breathing change brightness
+  float heat;       // 0..1, bloom around a resting pointer (dots light up in full colour)
   vec2 size;        // item size, logical px
   vec2 mouse;       // pointer position in the item, logical px, top-left origin
   vec4 tint;        // the one dot colour (monochrome)
@@ -67,6 +68,12 @@ void main() {
         vec2 dm = pos - mouse; float dd = length(dm);
         a += (0.42 - a) * mouseK * max(0.0, 1.0 - dd / glowR);
         if (dd < pushR && dd > 0.001) { float f = 1.0 - dd / pushR; pos += dm / dd * f * f * pushAmt * mouseK; }
+      }
+      // Where the pointer rests a moment, the dots around it bloom into their colour.
+      if (heat > 0.001) {
+        float dh = length(s0 - mouse);
+        float fall = max(0.0, 1.0 - dh / 150.0);
+        a += (0.62 - a) * heat * fall * fall;
       }
 
       float px = length(s - pos) * dpr;

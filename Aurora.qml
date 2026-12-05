@@ -12,7 +12,7 @@ import qs.Commons
 ShaderEffect {
   id: field
   property bool running: true
-  property real intensity: 1.15
+  property real intensity: 1.3
   property real time: 0
   property real dpr: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
   property size size: Qt.size(width, height)
@@ -22,6 +22,9 @@ ShaderEffect {
   // for the site's rolling waves (time then has to advance).
   property real sway: 0
   property real waves: 0
+  // Bloom: once the pointer rests over the panel, nearby dots light up in colour.
+  property real heat: 0
+  Behavior on heat { NumberAnimation { duration: field.heat < 0.5 ? 900 : 300; easing.type: Easing.OutCubic } }
     // While the Dot Matrice theme is active its wallpaper shares the chosen
   // dot colour here, so panels match the desktop; otherwise near-white.
   readonly property color defaultTint: Qt.hsla(0, 0, Math.max(0.85, Color.foreground.hslLightness), 1)
@@ -49,10 +52,11 @@ ShaderEffect {
       var p = field.mapFromItem(field.parent, point.position.x, point.position.y)
       field.mouse = Qt.point(p.x, p.y)
       field.mouseK = 1
+      field.heat = 0
       idle.restart()
     }
-    onHoveredChanged: if (!hovered) field.mouseK = 0
+    onHoveredChanged: if (!hovered) { field.mouseK = 0; field.heat = 0 }
   }
-  Timer { id: idle; interval: 700; onTriggered: field.mouseK = 0 }
+  Timer { id: idle; interval: 700; onTriggered: { field.mouseK = 0; if (hover.hovered) field.heat = 1 } }
   Behavior on mouseK { NumberAnimation { duration: field.mouseK > 0.5 ? 450 : 160; easing.type: Easing.OutCubic } }
 }
