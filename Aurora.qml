@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
-
+import qs.Commons as Commons
 // Dot-field backdrop in the look of the mickdonahue.io background: a fine,
 // still grid of soft monochrome dots. Only the pointer moves it: nearby dots
 // brighten and move aside while it moves, and settle back about 0.7 s after it
@@ -27,12 +27,12 @@ ShaderEffect {
   Behavior on heat { NumberAnimation { duration: field.heat < 0.5 ? 900 : 300; easing.type: Easing.OutCubic } }
     // While the Dot Matrice theme is active its wallpaper shares the chosen
   // dot colour here, so panels match the desktop; otherwise near-white.
-  readonly property color defaultTint: Qt.hsla(0, 0, Math.max(0.85, Color.foreground.hslLightness), 1)
+  readonly property color defaultTint: Qt.hsla(0, 0, Math.max(0.85, Commons.Color.foreground.hslLightness), 1)
   readonly property string sharedTint: String(sharedColor.text()).trim()
   property color tint: /^#[0-9a-fA-F]{6}$/.test(sharedTint) ? sharedTint : defaultTint
   FileView {
     id: sharedColor
-    path: Quickshell.env("HOME") + "/.cache/labrat-dot-matrice/color"
+    path: Quickshell.env("XDG_RUNTIME_DIR") ? Quickshell.env("XDG_RUNTIME_DIR") + "/dot-matrice-color" : ""
     watchChanges: true
     printErrors: false
     onFileChanged: reload()

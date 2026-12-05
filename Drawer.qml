@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Effects
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // One bar icon that opens a menu of the widgets listed in `items`. The listed
@@ -47,6 +48,7 @@ Panel {
 
   readonly property var defaultIcons: ({
     "labrat.opacity": "◐",
+    "io.github.labrat-0.omafade": "◐",
     "io.github.labrat-0.omaglass": "\u{f0379}",
     "io.github.pjgeutjens.clockwork": "\u{f0150}",
     "labrat.media": "\u{f075a}",
@@ -347,20 +349,20 @@ Panel {
             Text {
               textFormat: Text.PlainText
               text: "\u{f0570}"
-              color: Color.accent
+              color: Commons.Color.accent
               font.family: Style.font.family
               font.pixelSize: Style.font.body * 1.3
               anchors.verticalCenter: parent.verticalCenter
               layer.enabled: true
               layer.effect: MultiEffect {
-                shadowEnabled: true; shadowColor: Color.accent
+                shadowEnabled: true; shadowColor: Commons.Color.accent
                 shadowBlur: 0.8; shadowHorizontalOffset: 0; shadowVerticalOffset: 0
               }
             }
             Text {
               textFormat: Text.PlainText
               text: "Plugins"
-              color: Color.popups.text
+              color: Commons.Color.popups.text
               font.family: Style.font.family
               font.pixelSize: Style.font.body * 1.2
               font.bold: true
@@ -369,7 +371,7 @@ Panel {
             Text {
               textFormat: Text.PlainText
               text: String(root.flatRows().length)
-              color: Color.muted
+              color: Commons.Color.muted
               font.family: Style.font.family
               font.pixelSize: Style.font.caption
               anchors.verticalCenter: parent.verticalCenter
@@ -383,7 +385,7 @@ Panel {
             textFormat: Text.PlainText
             text: "The drawer is switched off because Omarchy changed the bar internals it relies on ("
               + root.missing.join(", ") + "). Your plugins are back on the bar. Update the drawer to fix it."
-            color: Color.urgent
+            color: Commons.Color.urgent
             font.family: Style.font.family
             font.pixelSize: Style.font.body
           }
@@ -400,7 +402,7 @@ Panel {
               Text {
                 textFormat: Text.PlainText
                 text: section.modelData.title.toUpperCase()
-                color: Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.6)
+                color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.6)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
                 font.bold: true
@@ -432,7 +434,7 @@ Panel {
                       radius: Style.cornerRadius + 2
                       color: "transparent"
                       border.width: 2
-                      border.color: Qt.rgba(Color.accent.r, Color.accent.g, Color.accent.b, 0.22)
+                      border.color: Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.22)
                       opacity: tile.hot ? 1 : 0
                       Behavior on opacity { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
                     }
@@ -441,10 +443,10 @@ Panel {
                       id: face
                       anchors.fill: parent
                       radius: Style.cornerRadius
-                      color: Qt.rgba(Color.background.r, Color.background.g, Color.background.b, tile.hot ? 0.10 : 0.16)
+                      color: Qt.rgba(Commons.Color.background.r, Commons.Color.background.g, Commons.Color.background.b, tile.hot ? 0.10 : 0.16)
                       border.width: 1
-                      border.color: tile.hot ? Color.accent
-                        : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.10)
+                      border.color: tile.hot ? Commons.Color.accent
+                        : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.10)
                       clip: true
 
                     }
@@ -456,12 +458,12 @@ Panel {
                       anchors.topMargin: Math.round(parent.height * 0.14)
                       textFormat: Text.PlainText
                       text: tile.modelData.icon
-                      color: tile.hot ? Color.accent : Color.popups.text
+                      color: tile.hot ? Commons.Color.accent : Commons.Color.popups.text
                       font.family: Style.font.family
                       font.pixelSize: Math.round(Style.font.body * 1.35)
                       layer.enabled: tile.hot
                       layer.effect: MultiEffect {
-                        shadowEnabled: true; shadowColor: Color.accent
+                        shadowEnabled: true; shadowColor: Commons.Color.accent
                         shadowBlur: 1.0; shadowHorizontalOffset: 0; shadowVerticalOffset: 0
                       }
                     }
@@ -476,8 +478,8 @@ Panel {
                       textFormat: Text.PlainText
                       text: tile.modelData.name
                       elide: Text.ElideRight
-                      color: tile.hot ? Color.popups.text
-                        : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.82)
+                      color: tile.hot ? Commons.Color.popups.text
+                        : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.82)
                       font.family: Style.font.family
                       font.pixelSize: Style.font.caption
                       font.bold: tile.hot
