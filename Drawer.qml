@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import Quickshell.Io
 import qs.Commons
 import qs.Ui
@@ -47,14 +48,16 @@ Panel {
   readonly property var defaultIcons: ({
     "labrat.opacity": "◐",
     "io.github.labrat-0.omaglass": "\u{f0379}",
-    "io.github.pjgeutjens.clockwork": "◷",
+    "io.github.pjgeutjens.clockwork": "\u{f0150}",
     "labrat.media": "\u{f075a}",
     "com.leafbox.f1": "\u{f11e}",
     "io.github.labrat-0.omasift": "\u{f03d6}",
     "io.github.labrat-0.omaroku": "\u{f0118}",
     "labrat.docker": "\u{f21f}",
-    "omarchy.weather": "\u{f0595}"
+    "omarchy.weather": "\u{f0595}",
+    "labrat.firmware": "\u{f061a}"
   })
+  readonly property int gridColumns: 4
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -234,7 +237,7 @@ Panel {
   function moveCursor(dx, dy) {
     var count = flatRows().length
     if (count === 0) return
-    var step = dy !== 0 ? dy * 2 : dx
+    var step = dy !== 0 ? dy * root.gridColumns : dx
     cursor = cursor < 0 ? 0 : Math.max(0, Math.min(count - 1, cursor + step))
   }
 
@@ -302,7 +305,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: keyCatcher
-    contentWidth: panel.fittedContentWidth(Style.space(380))
+    contentWidth: panel.fittedContentWidth(Style.space(340))
     contentHeight: panel.fittedContentHeight(column.implicitHeight, Style.space(560))
 
     PanelKeyCatcher {
@@ -315,6 +318,14 @@ Panel {
       }
       onCloseRequested: root.close()
       onTabRequested: function(direction) { root.switchPanel(direction) }
+
+      // Curtains of light behind the grid. The shader only runs while the
+      // drawer is open; closed, it costs nothing.
+      Aurora {
+        anchors.fill: parent
+        anchors.margins: -Style.space(6)
+        running: root.opened
+      }
 
       Flickable {
         id: flick
@@ -329,18 +340,25 @@ Panel {
         Column {
           id: column
           width: flick.width
-          spacing: Style.space(8)
+          spacing: Style.space(6)
 
           Row {
             spacing: Style.space(10)
             Text {
+              textFormat: Text.PlainText
               text: "\u{f0570}"
               color: Color.accent
               font.family: Style.font.family
-              font.pixelSize: Style.font.body * 1.4
+              font.pixelSize: Style.font.body * 1.3
               anchors.verticalCenter: parent.verticalCenter
+              layer.enabled: true
+              layer.effect: MultiEffect {
+                shadowEnabled: true; shadowColor: Color.accent
+                shadowBlur: 0.8; shadowHorizontalOffset: 0; shadowVerticalOffset: 0
+              }
             }
             Text {
+              textFormat: Text.PlainText
               text: "Plugins"
               color: Color.popups.text
               font.family: Style.font.family
@@ -349,7 +367,8 @@ Panel {
               anchors.verticalCenter: parent.verticalCenter
             }
             Text {
-              text: root.flatRows().length + " in drawer"
+              textFormat: Text.PlainText
+              text: String(root.flatRows().length)
               color: Color.muted
               font.family: Style.font.family
               font.pixelSize: Style.font.caption
@@ -361,6 +380,7 @@ Panel {
             visible: !root.healthy
             width: column.width
             wrapMode: Text.WordWrap
+            textFormat: Text.PlainText
             text: "The drawer is switched off because Omarchy changed the bar internals it relies on ("
               + root.missing.join(", ") + "). Your plugins are back on the bar. Update the drawer to fix it."
             color: Color.urgent
@@ -375,66 +395,120 @@ Panel {
               id: section
               required property var modelData
               width: column.width
-              spacing: Style.space(4)
+              spacing: Style.space(3)
 
-              PanelSectionHeader {
+              Text {
+                textFormat: Text.PlainText
                 text: section.modelData.title.toUpperCase()
-                foreground: Color.popups.text
+                color: Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.6)
+                font.family: Style.font.family
+                font.pixelSize: Style.font.caption
+                font.bold: true
+                font.letterSpacing: 1.5
               }
 
               Grid {
                 id: grid
-                columns: 2
-                spacing: Style.space(4)
+                columns: root.gridColumns
+                spacing: Style.space(3)
                 width: parent.width
-                readonly property real tileWidth: (width - spacing) / 2
+                readonly property real tileWidth: Math.floor((width - spacing * (columns - 1)) / columns)
 
                 Repeater {
                   model: section.modelData.rows
 
-                  Rectangle {
+                  Item {
                     id: tile
                     required property var modelData
                     readonly property bool selected: root.cursor === modelData.index
                     readonly property bool hot: selected || tileMouse.containsMouse
-
                     width: grid.tileWidth
-                    height: Style.space(34)
-                    radius: Style.cornerRadius
-                    color: hot ? Style.hoverFillFor(Color.popups.text, Color.accent) : "transparent"
-                    border.width: 1
-                    border.color: hot ? Color.accent : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.12)
+                    height: Math.round(grid.tileWidth * 0.62)
+
+                    // Soft outer halo: the neon edge, never a solid fill.
+                    Rectangle {
+                      anchors.fill: parent
+                      anchors.margins: -2
+                      radius: Style.cornerRadius + 2
+                      color: "transparent"
+                      border.width: 2
+                      border.color: Qt.rgba(Color.accent.r, Color.accent.g, Color.accent.b, 0.22)
+                      opacity: tile.hot ? 1 : 0
+                      Behavior on opacity { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
+                    }
+
+                    Rectangle {
+                      id: face
+                      anchors.fill: parent
+                      radius: Style.cornerRadius
+                      color: Qt.rgba(Color.background.r, Color.background.g, Color.background.b, tile.hot ? 0.18 : 0.30)
+                      border.width: 1
+                      border.color: tile.hot ? Color.accent
+                        : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.10)
+                      clip: true
+
+                      // Square dots on a grid, Flowtunes-style; they light
+                      // up in the accent under the pointer or cursor.
+                      Canvas {
+                        id: dots
+                        anchors.fill: parent
+                        opacity: tile.hot ? 0.55 : 0.12
+                        Behavior on opacity { NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic } }
+                        property color dotColor: Color.accent
+                        onDotColorChanged: requestPaint()
+                        onWidthChanged: requestPaint()
+                        onHeightChanged: requestPaint()
+                        onPaint: {
+                          var ctx = getContext("2d")
+                          ctx.reset()
+                          ctx.fillStyle = dotColor
+                          var step = 5, size = 2
+                          var cx = width / 2, cy = height / 2
+                          var maxD = Math.sqrt(cx * cx + cy * cy)
+                          for (var y = 3; y < height - 2; y += step) {
+                            for (var x = 3; x < width - 2; x += step) {
+                              // Denser towards the middle, fading to the edges.
+                              var d = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / maxD
+                              ctx.globalAlpha = Math.max(0, 1 - d * 1.15)
+                              ctx.fillRect(x, y, size, size)
+                            }
+                          }
+                        }
+                      }
+                    }
 
                     Text {
                       id: glyph
-                      anchors.left: parent.left
-                      anchors.leftMargin: Style.space(8)
-                      anchors.verticalCenter: parent.verticalCenter
-                      width: Style.space(22)
-                      horizontalAlignment: Text.AlignHCenter
+                      anchors.horizontalCenter: parent.horizontalCenter
+                      anchors.top: parent.top
+                      anchors.topMargin: Math.round(parent.height * 0.14)
+                      textFormat: Text.PlainText
                       text: tile.modelData.icon
                       color: tile.hot ? Color.accent : Color.popups.text
                       font.family: Style.font.family
-                      font.pixelSize: Style.font.body * 1.1
+                      font.pixelSize: Math.round(Style.font.body * 1.35)
+                      layer.enabled: tile.hot
+                      layer.effect: MultiEffect {
+                        shadowEnabled: true; shadowColor: Color.accent
+                        shadowBlur: 1.0; shadowHorizontalOffset: 0; shadowVerticalOffset: 0
+                      }
                     }
 
-                    Column {
-                      anchors.left: glyph.right
-                      anchors.leftMargin: Style.space(6)
+                    Text {
+                      anchors.left: parent.left
                       anchors.right: parent.right
-                      anchors.rightMargin: Style.space(8)
-                      anchors.verticalCenter: parent.verticalCenter
-                      spacing: Style.space(1)
-
-                      Text {
-                        width: parent.width
-                        text: tile.modelData.name
-                        elide: Text.ElideRight
-                        color: Color.popups.text
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.body
-                        font.bold: true
-                      }
+                      anchors.bottom: parent.bottom
+                      anchors.margins: Style.space(4)
+                      anchors.bottomMargin: Math.round(parent.height * 0.10)
+                      horizontalAlignment: Text.AlignHCenter
+                      textFormat: Text.PlainText
+                      text: tile.modelData.name
+                      elide: Text.ElideRight
+                      color: tile.hot ? Color.popups.text
+                        : Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.82)
+                      font.family: Style.font.family
+                      font.pixelSize: Style.font.caption
+                      font.bold: tile.hot
                     }
 
                     MouseArea {
@@ -443,6 +517,11 @@ Panel {
                       hoverEnabled: true
                       cursorShape: Qt.PointingHandCursor
                       onClicked: root.launch(tile.modelData.id)
+                    }
+
+                    PanelToolTip {
+                      visible: tileMouse.containsMouse && tile.modelData.description !== ""
+                      text: String(tile.modelData.description).replace(/[<>&]/g, "")
                     }
                   }
                 }

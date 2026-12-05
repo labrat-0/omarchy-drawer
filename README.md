@@ -13,6 +13,9 @@
 An Omarchy bar widget: one grid icon that opens a menu of your bar plugins,
 organized into sections. Picking one opens that plugin's own panel.
 
+The menu is a four-across icon grid of dot-matrix tiles that light up in the
+theme's accent, over a slow aurora that animates only while the drawer is open.
+
 - Every non-Omarchy bar widget joins the drawer automatically, so new installs
   land in the menu. Their bar icons stay hidden but keep running.
 - Picking a plugin briefly reveals its icon next to the drawer so its panel has
@@ -56,6 +59,13 @@ survive a release, so the drawer is built to break safely and loudly:
 
 Install: symlink this checkout to `~/.config/omarchy/plugins/labrat.drawer`.
 Edits through the symlink don't hot-reload; run `omarchy restart shell`.
+
+## Credits
+
+The aurora backdrop (`Aurora.qml`, `shaders/aurora.frag`) is adapted from
+[Flowtunes](https://github.com/omacom/flowtunes), MIT License, Copyright (c) 2026
+David Heinemeier Hansson. `shaders/aurora.frag.qsb` is compiled from it with
+`/usr/lib/qt6/bin/qsb --glsl "100es,120,150" --hlsl 50 --msl 12`.
 
 ---
 
