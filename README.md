@@ -13,6 +13,8 @@
 An Omarchy bar widget: one grid icon that opens a menu of your bar plugins,
 organized into sections. Picking one opens that plugin's own panel.
 
+<p align="center"><img src="preview.png" alt="The drawer open: a four-across grid of bar plugins in sections over a dot field" width="575"></p>
+
 The menu is a compact four-across icon grid over a fine monochrome dot field
 in the look of the mickdonahue.io background: a still, straight grid of soft
 dots that brighten and move aside around the mouse, then settle back.
