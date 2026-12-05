@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import qs.Commons
 
 // Dot-field backdrop in the look of the mickdonahue.io background: a fine,
@@ -20,8 +22,18 @@ ShaderEffect {
   // for the site's rolling waves (time then has to advance).
   property real sway: 0
   property real waves: 0
-  // One monochrome dot colour: near-white, the theme's text colour drained of colour.
-  property color tint: Qt.hsla(0, 0, Math.max(0.85, Color.foreground.hslLightness), 1)
+    // While the Dot Matrice theme is active its wallpaper shares the chosen
+  // dot colour here, so panels match the desktop; otherwise near-white.
+  readonly property color defaultTint: Qt.hsla(0, 0, Math.max(0.85, Color.foreground.hslLightness), 1)
+  readonly property string sharedTint: String(sharedColor.text()).trim()
+  property color tint: /^#[0-9a-fA-F]{6}$/.test(sharedTint) ? sharedTint : defaultTint
+  FileView {
+    id: sharedColor
+    path: Quickshell.env("HOME") + "/.cache/labrat-dot-matrice/color"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+  }
 
   visible: running
   fragmentShader: Qt.resolvedUrl("shaders/aurora.frag.qsb")
