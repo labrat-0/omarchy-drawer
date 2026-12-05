@@ -12,7 +12,7 @@ import qs.Commons
 ShaderEffect {
   id: field
   property bool running: true
-  property real intensity: 1.0
+  property real intensity: 1.15
   property real time: 0
   property real dpr: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
   property size size: Qt.size(width, height)
