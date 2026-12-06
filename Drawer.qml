@@ -57,7 +57,8 @@ Panel {
     "io.github.labrat-0.omaroku": "\u{f0118}",
     "labrat.docker": "\u{f21f}",
     "omarchy.weather": "\u{f0595}",
-    "labrat.firmware": "\u{f061a}"
+    "labrat.firmware": "\u{f061a}",
+    "io.github.labrat-0.dot-matrice": "dots:0444046764479744676404440"
   })
   readonly property int gridColumns: 4
 
@@ -451,8 +452,43 @@ Panel {
 
                     }
 
+                    // An icon of "dots:" and a square number of digits (25 for 5x5,
+                    // 49 for 7x7) is a dot picture, each digit a dot's size from 0
+                    // (none) to 9 (full).
+                    readonly property bool dotIcon: String(tile.modelData.icon).indexOf("dots:") === 0
+                    readonly property int dotSide: dotIcon ? Math.round(Math.sqrt(String(tile.modelData.icon).length - 5)) : 0
+                    Canvas {
+                      visible: parent.dotIcon
+                      anchors.horizontalCenter: parent.horizontalCenter
+                      anchors.top: parent.top
+                      anchors.topMargin: Math.round(parent.height * 0.14)
+                      // Painted at the screen's real resolution, then shown at logical size.
+                      readonly property real ratio: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
+                      width: Math.round(Style.font.body * 1.35 * ratio); height: width
+                      scale: 1 / ratio
+                      transformOrigin: Item.Top
+                      readonly property int side: parent.dotSide
+                      readonly property string icon: String(tile.modelData.icon)
+                      readonly property color ink: tile.hot ? Commons.Color.accent : Commons.Color.popups.text
+                      onInkChanged: requestPaint()
+                      onIconChanged: requestPaint()
+                      onPaint: {
+                        var ctx = getContext("2d"), n = Math.max(1, side), cell = width / n
+                        ctx.reset()
+                        ctx.fillStyle = ink
+                        for (var i = 0; i < n * n; i++) {
+                          var r = cell * 0.5 * Number(icon.charAt(5 + i) || 0) / 9
+                          if (r <= 0) continue
+                          ctx.beginPath()
+                          ctx.arc((i % n + 0.5) * cell, (Math.floor(i / n) + 0.5) * cell, r, 0, 2 * Math.PI)
+                          ctx.fill()
+                        }
+                      }
+                    }
+
                     Text {
                       id: glyph
+                      visible: !parent.dotIcon
                       anchors.horizontalCenter: parent.horizontalCenter
                       anchors.top: parent.top
                       anchors.topMargin: Math.round(parent.height * 0.14)
