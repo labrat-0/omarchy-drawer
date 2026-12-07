@@ -464,28 +464,61 @@ Panel {
                     width: grid.tileWidth
                     height: Math.round(grid.tileWidth * 0.62)
 
-                    // Soft outer halo: the neon edge, never a solid fill.
-                    Rectangle {
-                      anchors.fill: parent
-                      anchors.margins: -2
-                      radius: Style.cornerRadius + 2
-                      color: "transparent"
-                      border.width: 2
-                      border.color: Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.22)
-                      opacity: tile.hot ? 1 : 0
-                      Behavior on opacity { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
-                    }
-
                     Rectangle {
                       id: face
                       anchors.fill: parent
                       radius: Style.cornerRadius
                       color: Qt.rgba(Commons.Color.background.r, Commons.Color.background.g, Commons.Color.background.b, tile.hot ? 0.10 : 0.16)
                       border.width: 1
-                      border.color: tile.hot ? Commons.Color.accent
-                        : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.10)
+                      // The outline stays faint; on hover the running dots are the highlight.
+                      border.color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.10)
                       clip: true
 
+                    }
+
+                    // While a tile is hovered (or picked with the keys), two comets of lit dots
+                    // race around its edge, a lap in 0.7 s. It only draws, and only ticks, while hot.
+                    Canvas {
+                      id: runner
+                      visible: tile.hot
+                      readonly property real ratio: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
+                      x: 0; y: 0
+                      width: Math.round(tile.width * ratio); height: Math.round(tile.height * ratio)
+                      scale: 1 / ratio
+                      transformOrigin: Item.TopLeft
+                      property real phase: 0
+                      Timer {
+                        interval: 33; repeat: true; running: tile.hot && runner.visible
+                        onRunningChanged: if (!running) runner.phase = 0
+                        onTriggered: { runner.phase = (runner.phase + 0.033 / 0.7) % 1; runner.requestPaint() }
+                      }
+                      onPaint: {
+                        var ctx = getContext("2d"), r = ratio, w = width, h = height
+                        ctx.reset()
+                        var inset = 1 * r, pitch = 5 * r, dot = 1.9 * r
+                        var W = w - 2 * inset, H = h - 2 * inset, per = 2 * (W + H)
+                        var n = Math.max(8, Math.floor(per / pitch))
+                        var c = Commons.Color.accent
+                        for (var k = 0; k < n; k++) {
+                          var u = k / n, d = u * per, px, py
+                          if (d < W) { px = inset + d; py = inset }
+                          else if (d < W + H) { px = inset + W; py = inset + d - W }
+                          else if (d < 2 * W + H) { px = inset + W - (d - W - H); py = inset + H }
+                          else { px = inset; py = inset + H - (d - 2 * W - H) }
+                          var a = 0
+                          for (var head = 0; head < 2; head++) {
+                            var lag = ((runner.phase + head * 0.5) - u + 1) % 1   // how far behind this comet's head
+                            if (lag < 0.16) a = Math.max(a, 1 - lag / 0.16)
+                          }
+                          if (a <= 0.02) continue
+                          // The head runs white-hot, the tail fades into the accent color.
+                          var wmix = a * a * 0.85
+                          ctx.fillStyle = Qt.rgba(c.r + (1 - c.r) * wmix, c.g + (1 - c.g) * wmix, c.b + (1 - c.b) * wmix, Math.min(1, a * 1.15))
+                          ctx.beginPath()
+                          ctx.arc(px, py, dot * (0.7 + 0.6 * a), 0, 2 * Math.PI)
+                          ctx.fill()
+                        }
+                      }
                     }
 
                     // An icon of "dots:" and a square number of digits (25 for 5x5,
