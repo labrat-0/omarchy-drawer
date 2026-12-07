@@ -288,34 +288,40 @@ Panel {
     }
   }
 
-  Component {
-    id: dotDrawerIcon
-    Item {
-      implicitWidth: Style.space(17); implicitHeight: Style.space(17)
-      Canvas {
-        anchors.centerIn: parent
-        // Painted at the screen's real resolution, then shown at logical size, so it stays sharp.
-        readonly property real ratio: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
-        width: Math.round(Style.space(17) * ratio); height: width
-        scale: 1 / ratio
-        readonly property color ink: button.active ? button.activeColor : button.foreground
-        onInkChanged: requestPaint()
-        onPaint: {
-          var ctx = getContext("2d"), s = width
-          ctx.reset()
-          ctx.fillStyle = ink
-          var rows = [0.2, 0.5, 0.8], small = s * 0.05, handle = s * 0.095
-          for (var r = 0; r < rows.length; r++) {
-            for (var i = 0; i < 7; i++) {
-              var x = s * (0.1 + i * 0.8 / 6), y = s * rows[r]
-              ctx.beginPath()
-              ctx.arc(x, y, i === 3 ? handle : small, 0, 2 * Math.PI)
-              ctx.fill()
-            }
+  // A dresser made of dots: three drawer fronts, each a row of small dots with a
+  // bigger handle dot in the middle. Used for the bar button and the panel header.
+  component DotDresser: Item {
+    id: dresser
+    property color ink: "white"
+    property real size: Style.space(17)
+    implicitWidth: size; implicitHeight: size
+    Canvas {
+      anchors.centerIn: parent
+      // Painted at the screen's real resolution, then shown at logical size, so it stays sharp.
+      readonly property real ratio: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
+      width: Math.round(dresser.size * ratio); height: width
+      scale: 1 / ratio
+      readonly property color ink: dresser.ink
+      onInkChanged: requestPaint()
+      onWidthChanged: requestPaint()
+      onPaint: {
+        var ctx = getContext("2d"), s = width
+        ctx.reset()
+        ctx.fillStyle = ink
+        var rows = [0.2, 0.5, 0.8], small = s * 0.05, handle = s * 0.095
+        for (var r = 0; r < rows.length; r++) {
+          for (var i = 0; i < 7; i++) {
+            ctx.beginPath()
+            ctx.arc(s * (0.1 + i * 0.8 / 6), s * rows[r], i === 3 ? handle : small, 0, 2 * Math.PI)
+            ctx.fill()
           }
         }
       }
     }
+  }
+  Component {
+    id: dotDrawerIcon
+    DotDresser { ink: button.active ? button.activeColor : button.foreground }
   }
 
   BarIconButton {
@@ -380,12 +386,9 @@ Panel {
 
           Row {
             spacing: Style.space(10)
-            Text {
-              textFormat: Text.PlainText
-              text: "\u{f0570}"
-              color: Commons.Color.accent
-              font.family: Style.font.family
-              font.pixelSize: Style.font.body * 1.3
+            DotDresser {
+              ink: Commons.Color.accent
+              size: Math.round(Style.font.body * 1.3)
               anchors.verticalCenter: parent.verticalCenter
               layer.enabled: true
               layer.effect: MultiEffect {
