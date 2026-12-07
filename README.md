@@ -10,7 +10,7 @@
 
 # Plugin drawer (`labrat.drawer`)
 
-An Omarchy bar widget: one grid icon that opens a menu of your bar plugins,
+An Omarchy bar widget: one icon (a dresser made of dots) that opens a menu of your bar plugins,
 organized into sections. Picking one opens that plugin's own panel.
 
 <p align="center"><img src="preview.png" alt="The drawer open: a four-across grid of bar plugins in sections over a dot field" width="575"></p>
