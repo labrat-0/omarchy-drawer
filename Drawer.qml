@@ -476,8 +476,8 @@ Panel {
 
                     }
 
-                    // While a tile is hovered (or picked with the keys), two comets of lit dots
-                    // race around its edge, a lap in 0.7 s. It only draws, and only ticks, while hot.
+                    // While a tile is hovered (or picked with the keys), three comets of lit dots
+                    // race around its edge, a lap in 1 s. It only draws, and only ticks, while hot.
                     Canvas {
                       id: runner
                       visible: tile.hot
@@ -490,7 +490,7 @@ Panel {
                       Timer {
                         interval: 33; repeat: true; running: tile.hot && runner.visible
                         onRunningChanged: if (!running) runner.phase = 0
-                        onTriggered: { runner.phase = (runner.phase + 0.033 / 0.7) % 1; runner.requestPaint() }
+                        onTriggered: { runner.phase = (runner.phase + 0.033 / 1.0) % 1; runner.requestPaint() }
                       }
                       onPaint: {
                         var ctx = getContext("2d"), r = ratio, w = width, h = height
@@ -506,8 +506,8 @@ Panel {
                           else if (d < 2 * W + H) { px = inset + W - (d - W - H); py = inset + H }
                           else { px = inset; py = inset + H - (d - 2 * W - H) }
                           var a = 0
-                          for (var head = 0; head < 2; head++) {
-                            var lag = ((runner.phase + head * 0.5) - u + 1) % 1   // how far behind this comet's head
+                          for (var head = 0; head < 3; head++) {
+                            var lag = ((runner.phase + head / 3) - u + 1) % 1   // how far behind this comet's head
                             if (lag < 0.16) a = Math.max(a, 1 - lag / 0.16)
                           }
                           if (a <= 0.02) continue
