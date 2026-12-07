@@ -288,11 +288,44 @@ Panel {
     }
   }
 
+  Component {
+    id: dotDrawerIcon
+    Item {
+      implicitWidth: Style.space(17); implicitHeight: Style.space(17)
+      Canvas {
+        anchors.centerIn: parent
+        // Painted at the screen's real resolution, then shown at logical size, so it stays sharp.
+        readonly property real ratio: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
+        width: Math.round(Style.space(17) * ratio); height: width
+        scale: 1 / ratio
+        readonly property color ink: button.active ? button.activeColor : button.foreground
+        onInkChanged: requestPaint()
+        onPaint: {
+          var ctx = getContext("2d"), s = width
+          ctx.reset()
+          ctx.fillStyle = ink
+          var rows = [0.2, 0.5, 0.8], small = s * 0.05, handle = s * 0.095
+          for (var r = 0; r < rows.length; r++) {
+            for (var i = 0; i < 7; i++) {
+              var x = s * (0.1 + i * 0.8 / 6), y = s * rows[r]
+              ctx.beginPath()
+              ctx.arc(x, y, i === 3 ? handle : small, 0, 2 * Math.PI)
+              ctx.fill()
+            }
+          }
+        }
+      }
+    }
+  }
+
   BarIconButton {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: root.healthy ? "\u{f0570}" : "\u{f0026}"
+    // A dresser made of dots: three drawer fronts, each a row of small dots with
+    // a bigger handle dot in the middle. (A warning glyph if the drawer is off.)
+    text: root.healthy ? "" : "\u{f0026}"
+    iconComponent: root.healthy ? dotDrawerIcon : null
     active: root.opened || !root.healthy
     slotSize: Style.bar.statusSlot
     fontSize: Style.font.caption
