@@ -41,6 +41,7 @@ Panel {
   readonly property bool seeded: setting("known", null) !== null
   readonly property var known: listSetting("known").map(String)
 
+  property string rowsKey: ""
   property var slotMap: ({})
   property var allSlots: ({})
   property var pending: []
@@ -63,6 +64,8 @@ Panel {
   readonly property var requiredSlotProps: ["activeItem", "region", "moduleName", "host"]
   readonly property var requiredHostProps: ["registryMetadata", "firstParty", "registered"]
   property bool healthy: true
+  // Whether this widget can save its choices to shell.json at all.
+  readonly property bool canSave: !!bar && !!bar.shell && typeof bar.shell.updateEntryInline === "function"
   property var missing: []
   property int slotCount: 0
 
@@ -125,13 +128,30 @@ Panel {
       var show = id === revealedId
       if (slot.visible !== show) slot.visible = show
     }
-    allSlots = all
-    slotMap = map
-    slotOrder = order
+    // Assigning these fires change signals, so only do it when something moved.
+    var moved = !sameSlots(all, allSlots) || order.join() !== slotOrder.join()
+    if (moved) {
+      allSlots = all
+      slotMap = map
+      slotOrder = order
+    }
+    // Icons and names only matter while the menu is open, so when it is closed
+    // rebuild them just when the set of plugins or a setting changed.
+    var key = [order, kept, fresh, root.order, exclude, items, known].map(function(a) { return a.join() }).join("|")
+      + "|" + Object.keys(svgIcons).length + "|" + JSON.stringify(setting("icons", {}))
+    if (!opened && !moved && key === rowsKey) return
+    rowsKey = key
     if (JSON.stringify(fresh) !== JSON.stringify(pending)) pending = fresh
     var barRows = kept.map(function(k) { return { id: k, name: metaFor(k).name } })
     if (JSON.stringify(barRows) !== JSON.stringify(onBar)) onBar = barRows
     buildRows()
+  }
+
+  function sameSlots(a, b) {
+    var count = 0
+    for (var id in a) { if (a[id] !== b[id]) return false; count++ }
+    for (var other in b) count--
+    return count === 0
   }
 
   // Healthy means this bar surface still exposes slots the way the drawer
@@ -162,6 +182,7 @@ Panel {
     for (var id in slotMap) if (slotMap[id] && !slotMap[id].visible) hidden++
     return JSON.stringify({
       ok: healthy,
+      canSave: canSave,
       missing: missing,
       slots: slotCount,
       inDrawer: slotOrder.length,
@@ -386,9 +407,16 @@ Panel {
     revealedWasOpen = false
     revealedIdle = 0
     sync()
+    // Whatever the plugin offers, in order: open(), a popup flag, toggle(), and
+    // last a press on its bar button, the same as clicking its icon.
     Qt.callLater(function() {
       if (typeof item.open === "function") item.open()
       else if ("popupOpen" in item) item.popupOpen = true
+      else if (typeof item.toggle === "function") item.toggle()
+      else {
+        var button = findButton(item, 0)
+        if (button && typeof button.triggerPress === "function") button.triggerPress(Qt.LeftButton)
+      }
     })
   }
 

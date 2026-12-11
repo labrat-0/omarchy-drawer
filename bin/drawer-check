@@ -48,8 +48,21 @@ static_check() {
     grep -q "$field:" "$SHELL_QML" 2>/dev/null || problems+=("widget metadata field '$field' missing")
   done
 
+  # What the drawer calls beyond slot discovery: saving its choices, pressing a
+  # plugin's bar button, copying its icon, carrying a tile with Ctrl+arrows.
+  grep -q "function updateEntryInline" "$OMARCHY/shell/services/PluginShellApi.qml" 2>/dev/null ||
+    problems+=("updateEntryInline is gone: the drawer can't save your choices")
+  grep -q "function triggerPress" "$UI_DIR/WidgetButton.qml" 2>/dev/null ||
+    problems+=("WidgetButton.triggerPress is gone: plugins with no panel won't open")
+  grep -q "property Component iconComponent" "$UI_DIR/BarIconButton.qml" 2>/dev/null ||
+    problems+=("BarIconButton.iconComponent is gone: tiles lose their live icons")
+  grep -q "property bool reorderable:" "$UI_DIR/PanelKeyCatcher.qml" 2>/dev/null ||
+    problems+=("PanelKeyCatcher.reorderable is gone: Ctrl+arrows won't move tiles")
+  [[ -n $slot ]] && { grep -qE "property +bool +hovered|readonly property bool hovered" <<<"$slot" ||
+    problems+=("slot property 'hovered' missing"); }
+
   # UI components the drawer is built from.
-  for comp in Panel KeyboardPanel PanelKeyCatcher BarIconButton BarIconContent PanelSectionHeader; do
+  for comp in Panel KeyboardPanel PanelKeyCatcher BarIconButton BarIconContent WidgetButton; do
     [[ -f $UI_DIR/$comp.qml ]] || problems+=("UI component '$comp' missing")
   done
 }
@@ -69,6 +82,8 @@ runtime_check() {
     problems+=("drawer did not answer (not loaded, or the shell is down)")
   elif ! grep -q '"ok":true' <<<"$reply"; then
     problems+=("drawer is in fail-safe mode: $reply")
+  elif grep -q '"canSave":false' <<<"$reply"; then
+    problems+=("drawer can't save its choices (no updateEntryInline on the bar)")
   fi
 }
 

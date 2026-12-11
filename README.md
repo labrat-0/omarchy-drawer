@@ -30,6 +30,8 @@ is that plugin's own icon, and picking one opens its own panel.
 - **Easy to undo.** Right-click a tile to move it back to the bar. Plugins kept on the bar are
   listed at the bottom of the menu; click one to move it in.
 - **Plugins keep running.** A plugin in the drawer only has its bar icon hidden.
+- **Opens the way the plugin expects.** The drawer calls the plugin's own `open()`, its popup flag,
+  or `toggle()`, and for a plugin that only reacts to a click it presses the plugin's bar button.
 
 <p align="center"><img src="assets/new-plugin-card.png" alt="The drawer asking whether the new plugin Hello World goes in the drawer or stays on the bar" width="420"></p>
 
@@ -151,8 +153,10 @@ On Omarchy 4.6.1: all 16 plugins here open from their tiles; the new-plugin card
 buttons, right-click, and the "On the bar" list by real mouse clicks; dragging across 39 tiles;
 Ctrl+arrow reordering; the order surviving a restart; a fresh install with no settings; disabling
 the drawer returning every icon to the bar; the bar at the top, left and bottom; and the update
-checker. Known limits: dragging does not auto-scroll, so a very long list needs the tile moved in
-steps, and I have not tried it with more than one monitor.
+checker. Cost: the drawer polls the bar every 0.4 s at about 1 ms, nothing animates while it is
+closed, and 60 open and close cycles left the shell's memory flat. Known limits: dragging does not
+auto-scroll, so a very long list needs the tile moved in steps, and I have not tried it with more
+than one monitor.
 
 ## Credits
 

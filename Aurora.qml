@@ -25,7 +25,7 @@ ShaderEffect {
   // Bloom: once the pointer rests over the panel, nearby dots light up in color.
   property real heat: 0
   Behavior on heat { NumberAnimation { duration: field.heat < 0.5 ? 900 : 300; easing.type: Easing.OutCubic } }
-    // While the Dot Matrice theme is active its wallpaper shares the chosen
+  // While the Dot Matrice theme is active its wallpaper shares the chosen
   // dot color here, so panels match the desktop; otherwise near-white.
   readonly property color defaultTint: Qt.hsla(0, 0, Math.max(0.85, Commons.Color.foreground.hslLightness), 1)
   readonly property string sharedTint: String(sharedColor.text()).trim()
