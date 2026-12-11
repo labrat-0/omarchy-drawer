@@ -1,6 +1,6 @@
 #!/bin/bash
 # Omarchy post-boot hook: check the drawer once the shell is up, in the
 # background so boot is not held up while the shell starts.
-checker="$HOME/repos/omarchy-drawer/bin/drawer-check"
+checker="$HOME/.config/omarchy/plugins/labrat.drawer/bin/drawer-check"
 [[ -x $checker ]] && (sleep 15; "$checker") >/dev/null 2>&1 &
 exit 0

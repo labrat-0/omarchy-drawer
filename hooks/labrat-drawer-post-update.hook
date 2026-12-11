@@ -1,6 +1,6 @@
 #!/bin/bash
 # Omarchy post-update hook: check the new shell source still suits labrat.drawer.
 # The running shell is still the old one here, so only the source check applies.
-checker="$HOME/repos/omarchy-drawer/bin/drawer-check"
+checker="$HOME/.config/omarchy/plugins/labrat.drawer/bin/drawer-check"
 [[ -x $checker ]] && "$checker" --static
 exit 0

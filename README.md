@@ -8,67 +8,162 @@
 
 </div>
 
-# Plugin drawer (`labrat.drawer`)
+# Plugin drawer
 
-An Omarchy bar widget: one icon (a dresser made of dots) that opens a menu of your bar plugins,
-organized into sections. Picking one opens that plugin's own panel.
+**One bar icon for all your other bar plugins.**
 
-<p align="center"><img src="preview.png" alt="The drawer open: a four-across grid of bar plugins in sections over a dot field" width="575"></p>
+Every plugin you install adds another icon to the Omarchy bar. The drawer puts them behind one
+icon (a dresser made of dots) and opens them as a four-column grid you sort by dragging. Each tile
+is that plugin's own icon, and picking one opens its own panel.
 
-The menu is a compact four-across icon grid over a fine monochrome dot field
-in the look of the mickdonahue.io background: a still, straight grid of soft
-dots that brighten and move aside around the mouse, then settle back.
+<p align="center"><img src="assets/demo.gif" alt="Opening the drawer, dragging a tile to the front, installing a plugin, choosing Put in drawer, and sorting it" width="640"></p>
 
-- Every non-Omarchy bar widget joins the drawer automatically, so new installs
-  land in the menu. Their bar icons stay hidden but keep running.
-- Picking a plugin briefly reveals its icon next to the drawer so its panel has
-  something to anchor to, then hides it again once the panel closes.
-- Arrow keys, Enter and Esc work inside the menu.
+<p align="center"><img src="assets/bar-before-after.png" alt="The bar with 15 plugin icons, then the same bar with one drawer icon" width="760"></p>
 
-## Settings (on the `labrat.drawer` entry in `~/.config/omarchy/shell.json`)
+- **Drag to sort.** The other tiles slide aside to make room, and the order is saved. Ctrl+arrows
+  move the selected tile from the keyboard.
+- **It asks about new plugins.** Install or write a plugin and the drawer opens with
+  **Put in drawer** or **Keep on bar**. Until you answer, the plugin stays on the bar. You are
+  asked once per plugin.
+- **Every tile has its own icon.** No generic puzzle piece. See [Tile icons](#tile-icons).
+- **Always compact.** One flat grid, no category headings, four columns.
+- **Easy to undo.** Right-click a tile to move it back to the bar. Plugins kept on the bar are
+  listed at the bottom of the menu; click one to move it in.
+- **Plugins keep running.** A plugin in the drawer only has its bar icon hidden.
+
+<p align="center"><img src="assets/new-plugin-card.png" alt="The drawer asking whether the new plugin Hello World goes in the drawer or stays on the bar" width="420"></p>
+
+Needs Omarchy 4.5 or later. No other dependencies.
+
+## Install
+
+```bash
+omarchy plugin add https://github.com/labrat-0/omarchy-drawer.git --enable
+```
+
+The drawer takes the first free spot on the right of the bar. Drag it wherever you like with the
+bar editor. On first run it waits a few seconds for the bar to finish loading, then treats every
+plugin you already have as answered and moves them into the drawer, in their current order. Only
+plugins installed after that are asked about.
+
+Optional: install the two hooks that warn you after an Omarchy update if it changed something the
+drawer relies on (see [Surviving Omarchy updates](#surviving-omarchy-updates)):
+
+```bash
+cd ~/.config/omarchy/plugins/labrat.drawer
+omarchy hook install post-update hooks/labrat-drawer-post-update.hook
+omarchy hook install post-boot hooks/labrat-drawer-post-boot.hook
+```
+
+## Remove
+
+```bash
+omarchy plugin remove labrat.drawer
+rm -f ~/.config/omarchy/hooks/post-update.d/labrat-drawer-post-update.hook \
+      ~/.config/omarchy/hooks/post-boot.d/labrat-drawer-post-boot.hook
+```
+
+Every plugin icon comes back to the bar as soon as the drawer is disabled or removed. Nothing else
+is left behind: the drawer's settings live on its own entry in `shell.json` and go with it.
+
+## Tile icons
+
+No setup is needed. Each tile uses the first of these it finds:
+
+1. your `icons` override in `shell.json`;
+2. **the icon the plugin draws on the bar** (a glyph or a custom drawing), copied live;
+3. an `icon.svg` in the plugin's folder;
+4. the plugin's initial, drawn in dots.
+
+**Plugin authors:** if your bar widget draws an icon with Omarchy's standard `BarIconButton`, the
+drawer shows it as is. If your widget shows text instead of an icon (a timer, a label), ship an
+`icon.svg` in the plugin folder so it gets a proper tile.
+
+Override one yourself with a glyph, or a dot picture (`"dots:"` plus 25 or 49 digits, 0 for no dot
+to 9 for a full one):
+
+```json
+"icons": { "labrat.tray": "󰱬", "some.plugin": "dots:0444046764479744676404440" }
+```
+
+## Settings
+
+On the `labrat.drawer` entry in `~/.config/omarchy/shell.json`. The drawer writes `known` and
+`order` itself; the rest are yours.
 
 | Key | Meaning |
 |---|---|
-| `auto` | `true` (default): include every non-first-party widget. |
-| `exclude` | Widget ids to keep on the bar. |
-| `items` | Extra ids to include, e.g. first-party `omarchy.weather`. |
-| `groups` | `[{ "title": "Tools", "items": [ids] }]`. Anything left over is sectioned by its manifest category. |
-| `icons` | `{ "<id>": "<glyph>" }` overrides for menu tile icons. |
+| `auto` | `true` (default): offer every non-Omarchy plugin to the drawer. `false`: only `items`. |
+| `exclude` | Plugin ids that always stay on the bar. |
+| `items` | Extra ids to include, such as Omarchy's own `omarchy.weather`. |
+| `icons` | `{ "<id>": "<glyph or dots:...>" }` overrides for tile icons. |
+| `order` | Tile order. Written when you drag. |
+| `known` | Ids you have already answered for. Written by the drawer. |
+
+Hotkey: the drawer has none by default. Bind one to `omarchy-shell labrat.drawer toggle` in
+`~/.config/hypr/bindings.lua`.
 
 ## IPC
 
 ```
 omarchy-shell labrat.drawer toggle|open|close
-omarchy-shell labrat-drawer launch <widget-id>
+omarchy-shell labrat-drawer launch <plugin-id>
+omarchy-shell labrat-drawer toDrawer|toBar <plugin-id>
+omarchy-shell labrat-drawer move <plugin-id> <position>
 omarchy-shell labrat-drawer health      # {"ok":true,"missing":[],"slots":..,"inDrawer":..,"hidden":..}
 ```
 
+## What it touches
+
+Plugins run unsandboxed, so here is everything this one does:
+
+- **Writes:** only its own entry in `shell.json` (`known`, `order`, `exclude`, `items`), through
+  Omarchy's `updateEntryInline`. It does not write files by path.
+- **Reads:** the bar's widgets (to hide, reveal and copy icons), plugin folders under
+  `~/.config/omarchy/plugins` for `icon.svg` files (one `find` with a 5 second deadline), and
+  optionally `$XDG_RUNTIME_DIR/dot-matrice-color` to tint its dot backdrop to match the Dot Matrice
+  theme.
+- **Runs:** `/usr/bin/find` through `/usr/bin/timeout`, and the optional update check below
+  (`notify-send`). Nothing is passed through a shell, and no values are pasted into commands.
+- **Network:** none. **sudo, systemctl, package managers, installers, binaries:** none.
+- **Hides other plugins' icons by design.** That is what a drawer does, so it happens when you
+  install it. Remove it and they return.
+
 ## Surviving Omarchy updates
 
-Omarchy gives plugins no API over other bar slots, so the drawer finds them
-through the QML item tree (`activeItem`, `region`, `moduleName`,
-`registryMetadata`, `firstParty`, `registered`). Nothing guarantees those
-survive a release, so the drawer is built to break safely and loudly:
+Omarchy gives plugins no API over other bar slots, so the drawer finds them through the QML item
+tree (`activeItem`, `region`, `moduleName`, `registryMetadata`, `firstParty`, `registered`).
+Nothing guarantees those survive a release, so the drawer is built to break safely and loudly:
 
-- **Fail-safe.** On every sync it checks that its own slot is findable and every
-  slot still has those properties. If not, it hides nothing, puts every widget
-  back on the bar, turns its icon into a red warning, and the menu names what
-  changed.
-- **`bin/drawer-check`** checks Omarchy's shell source (`--static`), the running
-  drawer (`--runtime`), or both, and sends a desktop notification on a problem.
-- **Hooks** in `hooks/`, installed with `omarchy hook install`, are thin wrappers
-  that call the checker in this repo: `post-update` runs the source check during
-  `omarchy update`, and `post-boot` runs both once the new shell is up.
+- **Fail-safe.** On every sync it checks that its own slot is findable and every slot still has
+  those properties. If not, it hides nothing, puts every plugin back on the bar, turns its icon into
+  a red warning, and the menu names what changed.
+- **`bin/drawer-check`** checks Omarchy's shell source (`--static`), the running drawer
+  (`--runtime`), or both, and sends a desktop notification on a problem.
+- **Hooks** in `hooks/` are thin wrappers around that checker: `post-update` runs the source check
+  during `omarchy update`, and `post-boot` runs both once the new shell is up.
 
-Install: symlink this checkout to `~/.config/omarchy/plugins/labrat.drawer`.
-Edits through the symlink don't hot-reload; run `omarchy restart shell`.
+Edits to a checkout don't hot-reload; run `omarchy restart shell`.
+
+## Tested
+
+On Omarchy 4.6.1: all 16 plugins here open from their tiles; the new-plugin card and its two
+buttons, right-click, and the "On the bar" list by real mouse clicks; dragging across 39 tiles;
+Ctrl+arrow reordering; the order surviving a restart; a fresh install with no settings; disabling
+the drawer returning every icon to the bar; the bar at the top, left and bottom; and the update
+checker. Known limits: dragging does not auto-scroll, so a very long list needs the tile moved in
+steps, and I have not tried it with more than one monitor.
 
 ## Credits
 
 The dot field (`Aurora.qml`, `shaders/aurora.frag`) is a port of the
-[mickdonahue.io](https://mickdonahue.io) background (its `js/fx.js` dot grid).
-`shaders/aurora.frag.qsb` is compiled from it with
-`/usr/lib/qt6/bin/qsb --glsl "100es,120,150" --hlsl 50 --msl 12`.
+[mickdonahue.io](https://mickdonahue.io) background (its `js/fx.js` dot grid), by the same author.
+`shaders/aurora.frag.qsb` is compiled from it; see [`shaders/BUILD.md`](shaders/BUILD.md) for the
+exact command, and run `tools/check-shader.sh` to rebuild and compare it byte for byte.
+
+## License
+
+[MIT](LICENSE)
 
 ---
 

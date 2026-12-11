@@ -49,7 +49,7 @@ static_check() {
   done
 
   # UI components the drawer is built from.
-  for comp in Panel KeyboardPanel PanelKeyCatcher BarIconButton PanelSectionHeader; do
+  for comp in Panel KeyboardPanel PanelKeyCatcher BarIconButton BarIconContent PanelSectionHeader; do
     [[ -f $UI_DIR/$comp.qml ]] || problems+=("UI component '$comp' missing")
   done
 }
@@ -86,7 +86,7 @@ if (( ${#problems[@]} )); then
     notify-send -u critical -a "Plugin drawer" "Plugin drawer needs an update" \
       "Omarchy changed something the drawer relies on:
 $msg
-Plugins stay on the bar until it's fixed. Repo: ~/repos/omarchy-drawer"
+Plugins stay on the bar until it's fixed. Update with: omarchy plugin update labrat.drawer"
   exit 1
 fi
 

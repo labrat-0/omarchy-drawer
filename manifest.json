@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "labrat.drawer",
   "name": "Plugin drawer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "labrat",
   "license": "MIT",
-  "description": "One bar icon that hides a set of bar widgets and slides them out on click.",
+  "description": "One bar icon that holds your other bar plugins in a drag-to-sort grid, each with its own icon.",
   "kinds": [
     "bar-widget"
   ],
@@ -14,9 +14,9 @@
   },
   "barWidget": {
     "displayName": "Plugin drawer",
-    "description": "Collapses the listed widgets behind one icon.",
+    "description": "Your bar plugins behind one icon.",
     "category": "System",
-    "allowMultiple": true,
+    "allowMultiple": false,
     "defaultSection": "right",
     "defaults": {
       "items": []
