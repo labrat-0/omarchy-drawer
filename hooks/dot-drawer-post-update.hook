@@ -1,0 +1,6 @@
+#!/bin/bash
+# Omarchy post-update hook: check the new shell source still suits Dot Drawer.
+# The running shell is still the old one here, so only the source check applies.
+checker="$HOME/.config/omarchy/plugins/io.github.labrat-0.dot-drawer/bin/drawer-check"
+[[ -x $checker ]] && "$checker" --static
+exit 0

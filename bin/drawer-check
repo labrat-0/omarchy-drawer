@@ -1,5 +1,5 @@
 #!/bin/bash
-# Checks that Omarchy still exposes the bar internals labrat.drawer relies on.
+# Checks that Omarchy still exposes the bar internals Dot Drawer relies on.
 #
 #   drawer-check --static    read Omarchy's shell source (safe mid-update)
 #   drawer-check --runtime   ask the running drawer (needs the new shell up)
@@ -72,7 +72,7 @@ runtime_check() {
   # After boot the shell can take a while to come up.
   for i in $(seq 1 30); do
     if omarchy-shell shell listPlugins >/dev/null 2>&1; then
-      reply=$(omarchy-shell labrat-drawer health 2>/dev/null)
+      reply=$(omarchy-shell dot-drawer health 2>/dev/null)
       [[ -n $reply ]] && break
     fi
     sleep 2
@@ -95,14 +95,14 @@ esac
 
 if (( ${#problems[@]} )); then
   msg=$(printf '• %s\n' "${problems[@]}")
-  echo "Plugin drawer needs an update:"
+  echo "Dot Drawer needs an update:"
   echo "$msg"
   command -v notify-send >/dev/null &&
-    notify-send -u critical -a "Plugin drawer" "Plugin drawer needs an update" \
+    notify-send -u critical -a "Dot Drawer" "Dot Drawer needs an update" \
       "Omarchy changed something the drawer relies on:
 $msg
-Plugins stay on the bar until it's fixed. Update with: omarchy plugin update labrat.drawer"
+Plugins stay on the bar until it's fixed. Update with: omarchy plugin update io.github.labrat-0.dot-drawer"
   exit 1
 fi
 
-echo "Plugin drawer: all checks passed"
+echo "Dot Drawer: all checks passed"

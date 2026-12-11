@@ -20,8 +20,10 @@ import qs.Ui
 // `registered`. A slot's host is null while its widget is between slots.
 Panel {
   id: root
-  moduleName: "labrat.drawer"
-  ipcTarget: "labrat.drawer"
+  moduleName: "io.github.labrat-0.dot-drawer"
+  ipcTarget: "dot-drawer"
+  // The one handler below answers the whole target.
+  manageIpc: false
 
   readonly property var items: listSetting("items")
   // With `auto` on (the default), every non-Omarchy widget joins the drawer
@@ -69,6 +71,10 @@ Panel {
   property var missing: []
   property int slotCount: 0
 
+  // The drawer's own look: JetBrains Mono Nerd Font, whatever the theme font is.
+  // Falls back to the theme font where it is not installed.
+  readonly property string face: Qt.fontFamilies().indexOf("JetBrainsMono Nerd Font") !== -1
+    ? "JetBrainsMono Nerd Font" : Style.font.family
   readonly property int gridColumns: 4
 
   implicitWidth: button.implicitWidth
@@ -491,9 +497,15 @@ Panel {
     cursor = to
   }
 
-  // `omarchy-shell labrat-drawer launch <id>` opens one widget's panel directly.
-  IpcHandler {
-    target: "labrat-drawer"
+  // `omarchy-shell dot-drawer launch <id>` opens one widget's panel directly.
+  // ShellIpc, so with a drawer on every monitor only one of them answers.
+  ShellIpc {
+    target: "dot-drawer"
+    function open(): void { root.open() }
+    function close(): void { root.close() }
+    function show(): void { root.open() }
+    function hide(): void { root.close() }
+    function toggle(): void { root.toggle() }
     function launch(id: string): void { root.launch(id) }
     function toDrawer(id: string): void { root.sync(); root.moveToDrawer(id) }
     function toBar(id: string): void { root.sync(); root.moveToBar(id) }
@@ -589,20 +601,19 @@ Panel {
     property string label: ""
     signal clicked()
     implicitWidth: pillText.implicitWidth + Style.space(16)
-    implicitHeight: pillText.implicitHeight + Style.space(8)
+    implicitHeight: Math.max(pillText.implicitHeight, Style.font.caption) + Style.space(8)
     radius: Style.cornerRadius
     color: Qt.rgba(Commons.Color.background.r, Commons.Color.background.g, Commons.Color.background.b, 0.3)
     border.width: 1
     border.color: pillMouse.containsMouse ? Commons.Color.accent
       : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
-    Text {
+    DotText {
       id: pillText
       anchors.centerIn: parent
-      textFormat: Text.PlainText
       text: pill.label
-      color: pillMouse.containsMouse ? Commons.Color.accent : Commons.Color.popups.text
-      font.family: Style.font.family
-      font.pixelSize: Style.font.caption
+      ink: pillMouse.containsMouse ? Commons.Color.accent : Commons.Color.popups.text
+      cell: 3
+      fallbackFamily: root.face
     }
     MouseArea {
       id: pillMouse
@@ -636,7 +647,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: keyCatcher
-    contentWidth: panel.fittedContentWidth(Style.space(340))
+    contentWidth: panel.fittedContentWidth(Style.space(470))
     contentHeight: panel.fittedContentHeight(column.implicitHeight, Style.space(560))
 
     PanelKeyCatcher {
@@ -689,21 +700,19 @@ Panel {
                 shadowBlur: 0.8; shadowHorizontalOffset: 0; shadowVerticalOffset: 0
               }
             }
-            Text {
-              textFormat: Text.PlainText
+            DotText {
               text: "Plugins"
-              color: Commons.Color.popups.text
-              font.family: Style.font.family
-              font.pixelSize: Style.font.body * 1.2
-              font.bold: true
+              ink: Commons.Color.popups.text
+              cell: 4
+              fallbackFamily: root.face
+              fallbackSize: Style.font.body * 1.2
               anchors.verticalCenter: parent.verticalCenter
             }
-            Text {
-              textFormat: Text.PlainText
+            DotText {
               text: String(root.rows.length)
-              color: Commons.Color.muted
-              font.family: Style.font.family
-              font.pixelSize: Style.font.caption
+              cell: 3
+              ink: Commons.Color.muted
+              fallbackFamily: root.face
               anchors.verticalCenter: parent.verticalCenter
             }
           }
@@ -716,7 +725,7 @@ Panel {
             text: "The drawer is switched off because Omarchy changed the bar internals it relies on ("
               + root.missing.join(", ") + "). Your plugins are back on the bar. Update the drawer to fix it."
             color: Commons.Color.urgent
-            font.family: Style.font.family
+            font.family: root.face
             font.pixelSize: Style.font.body
           }
 
@@ -741,15 +750,13 @@ Panel {
                 anchors.top: parent.top
                 anchors.margins: Style.space(8)
                 spacing: Style.space(6)
-                Text {
-                  width: parent.width
-                  textFormat: Text.PlainText
+                DotText {
                   text: "New plugin: " + root.metaFor(card.modelData).name
-                  elide: Text.ElideRight
-                  color: Commons.Color.popups.text
-                  font.family: Style.font.family
-                  font.pixelSize: Style.font.body
-                  font.bold: true
+                  maxWidth: parent.width
+                  ink: Commons.Color.popups.text
+                  cell: 3
+                  fallbackFamily: root.face
+                  fallbackSize: Style.font.body
                 }
                 Row {
                   spacing: Style.space(6)
@@ -923,7 +930,7 @@ Panel {
                       textFormat: Text.PlainText
                       text: tile.modelData.icon
                       color: tile.hot ? Commons.Color.accent : Commons.Color.popups.text
-                      font.family: Style.font.family
+                      font.family: root.face
                       font.pixelSize: Math.round(Style.font.body * 1.35)
                       layer.enabled: tile.hot
                       layer.effect: MultiEffect {
@@ -932,21 +939,16 @@ Panel {
                       }
                     }
 
-                    Text {
-                      anchors.left: parent.left
-                      anchors.right: parent.right
+                    DotText {
+                      anchors.horizontalCenter: parent.horizontalCenter
                       anchors.bottom: parent.bottom
-                      anchors.margins: Style.space(4)
-                      anchors.bottomMargin: Math.round(parent.height * 0.10)
-                      horizontalAlignment: Text.AlignHCenter
-                      textFormat: Text.PlainText
+                      anchors.bottomMargin: Math.round(parent.height * 0.14)
                       text: tile.modelData.name
-                      elide: Text.ElideRight
-                      color: tile.hot ? Commons.Color.popups.text
-                        : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.82)
-                      font.family: Style.font.family
-                      font.pixelSize: Style.font.caption
-                      font.bold: tile.hot
+                      cell: 3
+                      maxWidth: parent.width - Style.space(6)
+                      ink: tile.hot ? Commons.Color.popups.text
+                        : Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 1.0)
+                      fallbackFamily: root.face
                     }
 
                     MouseArea {
@@ -987,6 +989,7 @@ Panel {
                     }
 
                     PanelToolTip {
+                      fontFamily: root.face
                       // Just under the tile, as wide as it needs but not wider than the panel.
                       x: Math.max(-tile.x, Math.min(0, grid.width - tile.x - implicitWidth))
                       y: tile.height + Style.space(3)
@@ -1002,14 +1005,11 @@ Panel {
             visible: root.onBar.length > 0
             width: column.width
             spacing: Style.space(3)
-            Text {
-              textFormat: Text.PlainText
-              text: "ON THE BAR · CLICK TO MOVE IN"
-              color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.6)
-              font.family: Style.font.family
-              font.pixelSize: Style.font.caption
-              font.bold: true
-              font.letterSpacing: 1.5
+            DotText {
+              text: "On the bar \u00b7 click to move in"
+              cell: 3
+              ink: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.6)
+              fallbackFamily: root.face
             }
             Flow {
               width: parent.width

@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://ratlabs.tech"><img src="https://raw.githubusercontent.com/labrat-0/omarchy-drawer/main/.github/ratlabs-banner.svg?v=202611290858" alt="RatLabs · Plugin Drawer" width="100%"></a>
+<a href="https://ratlabs.tech"><img src="https://raw.githubusercontent.com/labrat-0/omarchy-dot-drawer/main/.github/ratlabs-banner.svg?v=202611290858" alt="RatLabs · Dot Drawer" width="100%"></a>
 
 ![qml](https://img.shields.io/badge/qml-quickshell-24283b?style=for-the-badge&labelColor=1a1b26&color=24283b&logo=qt&logoColor=7aa2f7)
 ![omarchy](https://img.shields.io/badge/omarchy-bar_plugin-24283b?style=for-the-badge&labelColor=1a1b26&color=24283b)
@@ -8,12 +8,12 @@
 
 </div>
 
-# Plugin drawer
+# Dot Drawer
 
 **One bar icon for all your other bar plugins.**
 
 Every plugin you install adds another icon to the Omarchy bar. The drawer puts them behind one
-icon (a dresser made of dots) and opens them as a four-column grid you sort by dragging. Each tile
+icon (a dresser made of dots, in the same dot-matrix style as the rest of the RatLabs plugins) and opens them as a four-column grid you sort by dragging. Each tile
 is that plugin's own icon, and picking one opens its own panel.
 
 <p align="center"><img src="assets/demo.gif" alt="Opening the drawer, dragging a tile to the front, installing a plugin, choosing Put in drawer, and sorting it" width="640"></p>
@@ -26,6 +26,9 @@ is that plugin's own icon, and picking one opens its own panel.
   **Put in drawer** or **Keep on bar**. Until you answer, the plugin stays on the bar. You are
   asked once per plugin.
 - **Every tile has its own icon.** No generic puzzle piece. See [Tile icons](#tile-icons).
+- **Dot-matrix lettering.** Names, buttons and headings are drawn as dots in a small built-in
+  alphabet (`DotFont.js`, `DotText.qml`), the same style as the rest of the RatLabs plugins. A name
+  with a character the alphabet lacks falls back to the normal font, so nothing comes out garbled.
 - **Always compact.** One flat grid, no category headings, four columns.
 - **Easy to undo.** Right-click a tile to move it back to the bar. Plugins kept on the bar are
   listed at the bottom of the menu; click one to move it in.
@@ -40,7 +43,7 @@ Needs Omarchy 4.5 or later. No other dependencies.
 ## Install
 
 ```bash
-omarchy plugin add https://github.com/labrat-0/omarchy-drawer.git --enable
+omarchy plugin add https://github.com/labrat-0/omarchy-dot-drawer.git --enable
 ```
 
 The drawer takes the first free spot on the right of the bar. Drag it wherever you like with the
@@ -52,17 +55,17 @@ Optional: install the two hooks that warn you after an Omarchy update if it chan
 drawer relies on (see [Surviving Omarchy updates](#surviving-omarchy-updates)):
 
 ```bash
-cd ~/.config/omarchy/plugins/labrat.drawer
-omarchy hook install post-update hooks/labrat-drawer-post-update.hook
-omarchy hook install post-boot hooks/labrat-drawer-post-boot.hook
+cd ~/.config/omarchy/plugins/io.github.labrat-0.dot-drawer
+omarchy hook install post-update hooks/dot-drawer-post-update.hook
+omarchy hook install post-boot hooks/dot-drawer-post-boot.hook
 ```
 
 ## Remove
 
 ```bash
-omarchy plugin remove labrat.drawer
-rm -f ~/.config/omarchy/hooks/post-update.d/labrat-drawer-post-update.hook \
-      ~/.config/omarchy/hooks/post-boot.d/labrat-drawer-post-boot.hook
+omarchy plugin remove io.github.labrat-0.dot-drawer
+rm -f ~/.config/omarchy/hooks/post-update.d/dot-drawer-post-update.hook \
+      ~/.config/omarchy/hooks/post-boot.d/dot-drawer-post-boot.hook
 ```
 
 Every plugin icon comes back to the bar as soon as the drawer is disabled or removed. Nothing else
@@ -90,7 +93,7 @@ to 9 for a full one):
 
 ## Settings
 
-On the `labrat.drawer` entry in `~/.config/omarchy/shell.json`. The drawer writes `known` and
+On the `io.github.labrat-0.dot-drawer` entry in `~/.config/omarchy/shell.json`. The drawer writes `known` and
 `order` itself; the rest are yours.
 
 | Key | Meaning |
@@ -102,17 +105,17 @@ On the `labrat.drawer` entry in `~/.config/omarchy/shell.json`. The drawer write
 | `order` | Tile order. Written when you drag. |
 | `known` | Ids you have already answered for. Written by the drawer. |
 
-Hotkey: the drawer has none by default. Bind one to `omarchy-shell labrat.drawer toggle` in
+Hotkey: the drawer has none by default. Bind one to `omarchy-shell dot-drawer toggle` in
 `~/.config/hypr/bindings.lua`.
 
 ## IPC
 
 ```
-omarchy-shell labrat.drawer toggle|open|close
-omarchy-shell labrat-drawer launch <plugin-id>
-omarchy-shell labrat-drawer toDrawer|toBar <plugin-id>
-omarchy-shell labrat-drawer move <plugin-id> <position>
-omarchy-shell labrat-drawer health      # {"ok":true,"missing":[],"slots":..,"inDrawer":..,"hidden":..}
+omarchy-shell dot-drawer toggle|open|close
+omarchy-shell dot-drawer launch <plugin-id>
+omarchy-shell dot-drawer toDrawer|toBar <plugin-id>
+omarchy-shell dot-drawer move <plugin-id> <position>
+omarchy-shell dot-drawer health      # {"ok":true,"missing":[],"slots":..,"inDrawer":..,"hidden":..}
 ```
 
 ## What it touches
@@ -166,6 +169,8 @@ The dot field (`Aurora.qml`, `shaders/aurora.frag`) is a port of the
 `shaders/aurora.frag.qsb` is compiled from it; see [`shaders/BUILD.md`](shaders/BUILD.md) for the
 exact command, and run `tools/check-shader.sh` to rebuild and compare it byte for byte.
 
+The dot-matrix alphabet in `DotFont.js` is original work for this plugin, under the same MIT license.
+
 ## License
 
 [MIT](LICENSE)
@@ -174,7 +179,7 @@ exact command, and run `tools/check-shader.sh` to rebuild and compare it byte fo
 
 <div align="center">
 
-<a href="https://github.com/labrat-0"><img src="https://raw.githubusercontent.com/labrat-0/omarchy-drawer/main/.github/ratlabs-footer.svg?v=202611290858" alt="Very little is needed to make a happy life. Marcus Aurelius" width="100%"></a>
+<a href="https://github.com/labrat-0"><img src="https://raw.githubusercontent.com/labrat-0/omarchy-dot-drawer/main/.github/ratlabs-footer.svg?v=202611290858" alt="Very little is needed to make a happy life. Marcus Aurelius" width="100%"></a>
 
 <sub>Built by <a href="https://github.com/labrat-0">Mick Donahue</a> at <a href="https://ratlabs.tech">RatLabs</a> · <a href="https://mickdonahue.io">write-ups</a></sub>
 
