@@ -127,7 +127,8 @@ Plugins run unsandboxed, so here is everything this one does:
   theme.
 - **Runs:** `/usr/bin/find` through `/usr/bin/timeout`, and the optional update check below
   (`notify-send`). Nothing is passed through a shell, and no values are pasted into commands.
-- **Network:** none. **sudo, systemctl, package managers, installers, binaries:** none.
+- **Network:** none. It needs no elevated privileges, runs no services, installs nothing, and
+  ships no compiled programs.
 - **Hides other plugins' icons by design.** That is what a drawer does, so it happens when you
   install it. Remove it and they return.
 
