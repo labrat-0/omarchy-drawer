@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://ratlabs.tech"><img src="https://raw.githubusercontent.com/labrat-0/omarchy-dot-drawer/main/.github/ratlabs-banner.svg?v=202611290858" alt="RatLabs · Dot Drawer" width="100%"></a>
+<a href="https://ratlabs.tech"><img src="https://raw.githubusercontent.com/labrat-0/omarchy-dot-drawer/main/.github/ratlabs-banner.png?v=202612111200" alt="RatLabs · Dot Drawer" width="100%"></a>
 
 ![qml](https://img.shields.io/badge/qml-quickshell-24283b?style=for-the-badge&labelColor=1a1b26&color=24283b&logo=qt&logoColor=7aa2f7)
 ![omarchy](https://img.shields.io/badge/omarchy-bar_plugin-24283b?style=for-the-badge&labelColor=1a1b26&color=24283b)
