@@ -45,6 +45,7 @@ Panel {
 
   property string rowsKey: ""
   property var slotMap: ({})
+  property var hiddenSlots: []
   property var allSlots: ({})
   property var pending: []
   property var onBar: []
@@ -99,6 +100,37 @@ Panel {
     for (var i = 0; i < kids.length; i++) collectSlots(kids[i], out, depth + 1)
   }
 
+  Component {
+    id: slotVisibilityOverride
+    Binding {
+      // Release the slot back to the shell's own value or binding.
+      property bool hiding: true
+      property: "visible"
+      value: false
+      when: hiding && target !== null
+      restoreMode: Binding.RestoreBindingOrValue
+    }
+  }
+
+  function hideSlots(slots) {
+    var active = []
+    for (var i = 0; i < hiddenSlots.length; i++) {
+      var override = hiddenSlots[i]
+      if (slots.indexOf(override.target) !== -1) {
+        active.push(override)
+      } else {
+        override.hiding = false
+        override.destroy()
+      }
+    }
+    var targets = active.map(function(override) { return override.target })
+    for (var j = 0; j < slots.length; j++) {
+      if (targets.indexOf(slots[j]) === -1)
+        active.push(slotVisibilityOverride.createObject(root, { target: slots[j] }))
+    }
+    hiddenSlots = active
+  }
+
   function sync() {
     var top = root
     while (top && top.parent) top = top.parent
@@ -106,7 +138,8 @@ Panel {
     collectSlots(top, found, 0)
     slotCount = found.length
     if (!checkHealth(found)) {
-      for (var k = 0; k < found.length; k++) if (!found[k].visible) found[k].visible = true
+      hideSlots([])
+      allSlots = ({})
       slotMap = ({})
       slotOrder = []
       rows = []
@@ -114,13 +147,12 @@ Panel {
       onBar = []
       return
     }
-    restoreStrays(found)
-
     var map = {}
     var all = {}
     var order = []
     var fresh = []
     var kept = []
+    var hide = []
     for (var i = 0; i < found.length; i++) {
       var slot = found[i]
       var id = slot.moduleName
@@ -131,9 +163,9 @@ Panel {
       if (!belongs(slot)) continue
       map[id] = slot
       order.push(id)
-      var show = id === revealedId
-      if (slot.visible !== show) slot.visible = show
+      if (id !== revealedId) hide.push(slot)
     }
+    hideSlots(hide)
     // Assigning these fires change signals, so only do it when something moved.
     var moved = !sameSlots(all, allSlots) || order.join() !== slotOrder.join()
     if (moved) {
@@ -526,22 +558,10 @@ Panel {
   onKnownChanged: Qt.callLater(sync)
   onOpenedChanged: if (!opened) { dragFrom = -1; dragTo = -1 } else { cursor = -1; svgScan.running = true; sync() }
   Component.onCompleted: Qt.callLater(sync)
-  Component.onDestruction: {
-    for (var id in slotMap) if (slotMap[id]) slotMap[id].visible = true
-  }
+  Component.onDestruction: hideSlots([])
 
-  // A widget that leaves the drawer (excluded, or auto turned off) must not
-  // stay hidden, so restore anything visible=false that no longer belongs.
-  function restoreStrays(found) {
-    for (var i = 0; i < found.length; i++) {
-      var slot = found[i]
-      if (!slot.visible && !belongs(slot) && slot.moduleName !== root.moduleName) slot.visible = true
-    }
-  }
-
-  // Slots are rebuilt whenever the layout changes or a plugin reloads, and a
-  // new slot starts visible. The same tick hides a revealed widget again once
-  // its panel has opened and closed.
+  // Slots are rebuilt whenever the layout changes or a plugin reloads.
+  // The same tick hides a revealed widget again after its panel closes.
   Timer {
     interval: 400
     running: true
